@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { SignOutButton } from "@/components/layout/sign-out-button";
+import { isSupabaseConfigured } from "@/server/supabase/config";
 import { brand } from "@/config/brand";
 import { Button } from "@/components/ui/button";
 import {
@@ -82,7 +84,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <SidebarNav onNavigate={onNavigate} />
       <div className="mt-auto flex items-center justify-between px-2">
         <span className="text-muted-foreground text-xs">v2 alpha</span>
-        <ThemeToggle />
+        <div className="flex items-center gap-1">
+          {isSupabaseConfigured() && <SignOutButton />}
+          <ThemeToggle />
+        </div>
       </div>
     </div>
   );
