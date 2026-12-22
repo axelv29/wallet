@@ -17,7 +17,7 @@ export const accounts = pgTable(
     userId: uuid("user_id").notNull(),
     name: varchar("name", { length: 120 }).notNull(),
     type: varchar("type", { length: 20 }).notNull().default("liquid"),
-    currency: varchar("currency", { length: 3 }).notNull().default("ARS"),
+    currency: varchar("currency", { length: 3 }).notNull().default("UYU"),
     balanceMinor: integer("balance_minor").notNull().default(0),
     excluded: boolean("excluded").notNull().default(false),
     cardClosingDay: integer("card_closing_day"),

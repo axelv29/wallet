@@ -8,9 +8,9 @@ import {
 } from "./balances";
 
 const accounts: BalanceAccount[] = [
-  { id: "cash", type: "liquid", currency: "ARS", excluded: false },
-  { id: "visa", type: "credit_card", currency: "ARS", excluded: false },
-  { id: "hidden", type: "liquid", currency: "ARS", excluded: true },
+  { id: "cash", type: "liquid", currency: "UYU", excluded: false },
+  { id: "visa", type: "credit_card", currency: "UYU", excluded: false },
+  { id: "hidden", type: "liquid", currency: "UYU", excluded: true },
   { id: "usd", type: "liquid", currency: "USD", excluded: false },
 ];
 
@@ -167,15 +167,15 @@ describe("calculateBalances", () => {
     ];
 
     const withRate = calculateBalances(accounts, txs, {
-      targetCurrency: "ARS",
-      rates: { USD: 1100 },
+      targetCurrency: "UYU",
+      rates: { USD: 40 },
     });
-    // USD 100.00 -> ARS 110.000,00 + ARS 500,00 = ARS 110.500,00
-    expect(withRate.totalMinor).toBe(11050000);
+    // USD 100.00 -> UYU 4.000,00 + UYU 500,00 = UYU 4.500,00
+    expect(withRate.totalMinor).toBe(450000);
     expect(withRate.byAccountMinor).toEqual({ usd: 10000, cash: 50000 });
 
     const withoutRate = calculateBalances(accounts, txs, {
-      targetCurrency: "ARS",
+      targetCurrency: "UYU",
     });
     expect(withoutRate.totalMinor).toBe(50000);
     expect(withoutRate.byAccountMinor).toEqual({ usd: 10000, cash: 50000 });

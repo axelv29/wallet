@@ -3,7 +3,7 @@ CREATE TABLE "accounts" (
 	"user_id" uuid NOT NULL,
 	"name" varchar(120) NOT NULL,
 	"type" varchar(20) DEFAULT 'liquid' NOT NULL,
-	"currency" varchar(3) DEFAULT 'ARS' NOT NULL,
+	"currency" varchar(3) DEFAULT 'UYU' NOT NULL,
 	"balance_minor" integer DEFAULT 0 NOT NULL,
 	"excluded" boolean DEFAULT false NOT NULL,
 	"card_closing_day" integer,

@@ -12,7 +12,9 @@ const CURRENCY_DECIMALS: Record<SupportedCurrency, number> = {
   UYU: 2,
 };
 
-export function getMinorFactor(currency: SupportedCurrency = "ARS"): number {
+export function getMinorFactor(
+  currency: SupportedCurrency = brand.defaultCurrency
+): number {
   return 10 ** CURRENCY_DECIMALS[currency];
 }
 
@@ -43,7 +45,7 @@ function stripThousands(
  */
 export function parseAmountToMinor(
   input: string,
-  currency: SupportedCurrency = "ARS"
+  currency: SupportedCurrency = brand.defaultCurrency
 ): number | null {
   const decimals = CURRENCY_DECIMALS[currency];
   const raw = input
@@ -110,7 +112,7 @@ export function parseAmountToMinor(
 
 export function formatMinor(
   minor: number,
-  currency: SupportedCurrency = "ARS",
+  currency: SupportedCurrency = brand.defaultCurrency,
   locale: string = brand.locale
 ): string {
   return new Intl.NumberFormat(locale, {

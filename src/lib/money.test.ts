@@ -51,7 +51,7 @@ describe("parseAmountToMinor", () => {
 });
 
 describe("formatMinorAmount", () => {
-  it("formatea con separadores es-AR y dos decimales", () => {
+  it("formatea con separadores es-UY y dos decimales", () => {
     const output = formatMinorAmount(123456).replace(/\u00a0/g, " ");
     expect(output.replace(/\u00a0/g, " ")).toBe("1.234,56");
   });

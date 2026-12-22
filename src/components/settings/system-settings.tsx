@@ -1,0 +1,293 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useTheme } from "next-themes";
+import { Download, Upload, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+import {
+  downloadBackup,
+  importV1Backup,
+  type ImportMode,
+  type ImportReport,
+} from "@/lib/local/backup";
+import { useWallet } from "@/lib/local/wallet-provider";
+import { isSupabaseConfigured } from "@/server/supabase/config";
+
+export function AppearanceSettings() {
+  const { theme, setTheme } = useTheme();
+  const options = [
+    { value: "system", label: "Según el sistema" },
+    { value: "light", label: "Claro" },
+    { value: "dark", label: "Oscuro" },
+  ];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Apariencia</CardTitle>
+        <CardDescription>Tema visual de Mango.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-wrap gap-4">
+          {options.map((option) => (
+            <label
+              key={option.value}
+              className="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm"
+            >
+              <input
+                type="radio"
+                name="theme"
+                value={option.value}
+                checked={(theme ?? "system") === option.value}
+                onChange={() => setTheme(option.value)}
+                className="accent-primary"
+              />
+              {option.label}
+            </label>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function SystemSettings() {
+  const { data, replace, reset } = useWallet();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [report, setReport] = useState<ImportReport | null>(null);
+  const [mode, setMode] = useState<ImportMode>("replace");
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  async function onFileChange(file: File | undefined) {
+    if (!file) return;
+    setFileError(null);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      setReport(importV1Backup(parsed, mode, data));
+    } catch (err) {
+      setReport(null);
+      setFileError(
+        err instanceof Error ? err.message : "No se pudo leer el archivo."
+      );
+    }
+  }
+
+  async function confirmImport() {
+    if (!report) return;
+    await replace(report.data);
+    toast.success(
+      `Importados ${report.stats.accounts} cuentas y ${report.stats.transactions} movimientos.`
+    );
+    setReport(null);
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Respaldo (exportar / importar)</CardTitle>
+          <CardDescription>
+            Exportá todo o un rango de fechas, o importá un backup de Wallet v1
+            o Mango v2. Los datos se guardan en este navegador (IndexedDB) y
+            podrán subirse a Supabase cuando se habilite la sincronización.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor="backup-from">Desde (opcional)</Label>
+              <Input
+                id="backup-from"
+                type="date"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="backup-to">Hasta (opcional)</Label>
+              <Input
+                id="backup-to"
+                type="date"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              downloadBackup(data, { from: from || null, to: to || null });
+              toast.success("Backup descargado.");
+            }}
+          >
+            <Download className="mr-2 size-4" /> Exportar JSON
+          </Button>
+
+          <div className="space-y-2 border-t pt-4">
+            <Label htmlFor="backup-upload">Importar backup</Label>
+            <Input
+              id="backup-upload"
+              ref={inputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={(e) => onFileChange(e.target.files?.[0])}
+            />
+            {fileError && (
+              <p className="text-destructive text-sm">{fileError}</p>
+            )}
+            {report && (
+              <div className="bg-muted/40 space-y-3 rounded-md border p-3">
+                <p className="text-sm font-medium">Vista previa</p>
+                <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                  <Stat label="Cuentas" value={report.stats.accounts} />
+                  <Stat label="Movimientos" value={report.stats.transactions} />
+                  <Stat label="Categorías" value={report.stats.categories} />
+                  <Stat label="Etiquetas" value={report.stats.tags} />
+                </div>
+                {report.stats.skippedTransactions > 0 && (
+                  <p className="text-warning text-sm">
+                    {report.stats.skippedTransactions} movimientos omitidos o
+                    duplicados.
+                  </p>
+                )}
+                {report.warnings.length > 0 && (
+                  <ul className="text-muted-foreground list-inside list-disc text-xs">
+                    {report.warnings.slice(0, 4).map((w, i) => (
+                      <li key={i}>{w}</li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex flex-wrap gap-4">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="import-mode"
+                      checked={mode === "replace"}
+                      onChange={() => setMode("replace")}
+                      className="accent-primary"
+                    />
+                    Reemplazar datos actuales
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="import-mode"
+                      checked={mode === "merge"}
+                      onChange={() => setMode("merge")}
+                      className="accent-primary"
+                    />
+                    Combinar (dedupicar)
+                  </label>
+                </div>
+                <div className="flex gap-2">
+                  <Button type="button" size="sm" onClick={confirmImport}>
+                    <Upload className="mr-1 size-4" /> Confirmar importación
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setReport(null)}
+                  >
+                    Cancelar
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Datos locales</CardTitle>
+          <CardDescription>
+            {data.accounts.length} cuentas · {data.transactions.length}{" "}
+            movimientos.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted-foreground text-sm">
+            {isSupabaseConfigured()
+              ? "Supabase configurado (sincronización en etapa final)."
+              : "Modo local activo. Sincronización con Supabase prevista para una etapa final."}
+          </p>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            onClick={() => setConfirmReset(true)}
+          >
+            <Trash2 className="mr-1 size-4" /> Borrar datos locales
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Dialog open={confirmReset} onOpenChange={setConfirmReset}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>¿Borrar todos los datos locales?</DialogTitle>
+          </DialogHeader>
+          <p className="text-muted-foreground text-sm">
+            Se eliminarán cuentas, movimientos y listas de este navegador.
+            Exportá un backup antes si querés conservarlos.
+          </p>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmReset(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={async () => {
+                await reset();
+                setConfirmReset(false);
+                toast.success("Datos locales reiniciados.");
+              }}
+            >
+              Borrar todo
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="bg-card rounded-md border px-2 py-1">
+      <p className="text-base font-semibold tabular-nums">{value}</p>
+      <p className="text-muted-foreground text-xs">{label}</p>
+    </div>
+  );
+}

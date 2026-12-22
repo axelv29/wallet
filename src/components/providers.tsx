@@ -5,6 +5,7 @@ import { ThemeProvider } from "next-themes";
 
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { WalletProvider } from "@/lib/local/wallet-provider";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -15,8 +16,10 @@ export function Providers({ children }: { children: ReactNode }) {
       disableTransitionOnChange
     >
       <TooltipProvider delayDuration={300}>
-        {children}
-        <Toaster position="top-center" richColors />
+        <WalletProvider>
+          {children}
+          <Toaster position="top-center" richColors />
+        </WalletProvider>
       </TooltipProvider>
     </ThemeProvider>
   );

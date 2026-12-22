@@ -1,4 +1,4 @@
-import type { SupportedCurrency } from "@/config/brand";
+import { brand, type SupportedCurrency } from "@/config/brand";
 import type { AccountType } from "@/lib/domain/schemas";
 import { convertMinor } from "@/lib/money";
 
@@ -98,7 +98,7 @@ export function calculateBalances(
   const excludedTags = options.excludedTags ?? DEFAULT_EXCLUDED_TAGS;
   const excludedCategories = new Set(options.excludedCategories ?? []);
   const accountFilter = options.accountIds ? new Set(options.accountIds) : null;
-  const targetCurrency = options.targetCurrency ?? "ARS";
+  const targetCurrency = options.targetCurrency ?? brand.defaultCurrency;
   const referenceMonth = (
     options.referenceDate ?? new Date().toISOString().slice(0, 10)
   ).slice(0, 7);
