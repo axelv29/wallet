@@ -195,26 +195,34 @@ function TxBadges({
 }
 
 export function TransactionsView({
-  initialAccountId,
+  initialFilters,
 }: {
-  initialAccountId?: string;
+  initialFilters?: Partial<TransactionViewFilters> & { day?: string };
 }) {
   const { data, update } = useWallet();
   const todayMonth = currentMonth();
   const [filters, setFilters] = useState<TransactionViewFilters>({
-    mode: "month",
-    month: todayMonth,
-    from: "",
-    to: "",
-    accountId: initialAccountId ?? "",
-    categoryName: "",
-    tag: "",
+    mode: initialFilters?.day ? "range" : "month",
+    month: initialFilters?.month ?? todayMonth,
+    from: initialFilters?.day ?? "",
+    to: initialFilters?.day ?? "",
+    accountId: initialFilters?.accountId ?? "",
+    categoryName: initialFilters?.categoryName ?? "",
+    tag: initialFilters?.tag ?? "",
     sign: "all",
-    search: "",
+    search: initialFilters?.search ?? "",
     includeExcluded: false,
     showFuture: data.settings.viewPrefs.showFutureTxs !== false,
   });
-  const [showFilters, setShowFilters] = useState(Boolean(initialAccountId));
+  const [showFilters, setShowFilters] = useState(
+    Boolean(
+      initialFilters?.accountId ||
+      initialFilters?.categoryName ||
+      initialFilters?.day ||
+      initialFilters?.month ||
+      initialFilters?.search
+    )
+  );
   const [sort, setSort] = useState<{
     column: TransactionSortColumn;
     direction: "asc" | "desc";
