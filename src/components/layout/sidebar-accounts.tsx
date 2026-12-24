@@ -1,14 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import Link from "next/link";
-import {
-  CreditCard,
-  Layers,
-  Plus,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { useShell } from "@/components/layout/shell-provider";
 import { Button } from "@/components/ui/button";
@@ -16,12 +10,6 @@ import { formatAmount, computeWalletBalances } from "@/lib/local/adapters";
 import { useWallet } from "@/lib/local/wallet-provider";
 import { buildSidebarAccountGroups } from "@/lib/shell/accounts";
 import { cn } from "cn";
-
-function GroupIcon({ groupKey }: { groupKey: string }): LucideIcon {
-  if (groupKey === "liquid") return Wallet;
-  if (groupKey === "credit_card") return CreditCard;
-  return Layers;
-}
 
 export function SidebarAccounts({ onNavigate }: { onNavigate?: () => void }) {
   const { data } = useWallet();
@@ -33,14 +21,19 @@ export function SidebarAccounts({ onNavigate }: { onNavigate?: () => void }) {
   );
 
   return (
-    <div className="flex flex-col gap-3">
-      {groups.map((group) => {
-        const Icon = GroupIcon({ groupKey: group.key });
-        return (
-          <div key={group.key} className="flex flex-col gap-0.5">
+    <div className="flex flex-col">
+      {groups.map((group, index) => (
+        <Fragment key={group.key}>
+          {index > 0 ? (
+            <div
+              role="separator"
+              aria-hidden="true"
+              className="bg-border/60 mx-2 my-2.5 h-px"
+            />
+          ) : null}
+          <div className="flex flex-col gap-0.5">
             <div className="flex items-center justify-between gap-2 px-2">
-              <span className="text-muted-foreground/80 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.08em] uppercase">
-                <Icon className="text-subtle-foreground size-3" />
+              <span className="text-muted-foreground flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.08em] uppercase">
                 {group.label}
               </span>
               <div className="flex items-center gap-0.5">
@@ -52,7 +45,7 @@ export function SidebarAccounts({ onNavigate }: { onNavigate?: () => void }) {
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  className="size-5"
+                  className="text-subtle-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground size-5"
                   aria-label={`Nueva cuenta en ${group.label}`}
                   title={`Nueva cuenta en ${group.label}`}
                   onClick={() => {
@@ -75,7 +68,7 @@ export function SidebarAccounts({ onNavigate }: { onNavigate?: () => void }) {
                         href={`/transactions?accountId=${account.id}`}
                         onClick={onNavigate}
                         className={cn(
-                          "hover:bg-sidebar-accent/60 hover:text-sidebar-foreground flex items-center justify-between gap-2 rounded-md px-2 py-1 text-[12.5px] transition-colors",
+                          "hover:bg-sidebar-accent/45 hover:text-sidebar-foreground focus-visible:bg-sidebar-accent/45 focus-visible:ring-sidebar-ring flex items-center justify-between gap-2 rounded-md px-2 py-1 text-[12.5px] transition-colors focus-visible:ring-2 focus-visible:outline-none",
                           account.excluded && "opacity-60"
                         )}
                       >
@@ -113,12 +106,12 @@ export function SidebarAccounts({ onNavigate }: { onNavigate?: () => void }) {
               </ul>
             )}
           </div>
-        );
-      })}
+        </Fragment>
+      ))}
       <Button
         variant="ghost"
         size="sm"
-        className="text-muted-foreground hover:text-foreground h-7 w-full justify-start px-2 text-xs"
+        className="text-muted-foreground hover:bg-sidebar-accent/45 hover:text-sidebar-foreground mt-2 h-7 w-full justify-start px-2 text-xs font-normal"
         onClick={() => {
           onNavigate?.();
           openQuickAccount();

@@ -57,7 +57,7 @@ Los componentes consumen las utilidades que Tailwind deriva de estos tokens
 | `--surface-raised` | `#f1ece4` | `#25211c` | Superficie elevada |
 | `--surface-sunken` | `#ebe5db` | `#2c2721` | Superficie hundida |
 | `--chart-1..5` | mango `#d9772b`, salvia `#6f8b6b`, ciruela `#7c5a76`, té `#4f8a8b`, ocre `#c9a24b` | equivalentes suaves | Gráficos |
-| `--sidebar-*` | marfil / tinta / acento mango | `#1d1a17` / texto perla / mango | Panel lateral flotante |
+| `--sidebar-*` | marfil / tinta / acento mango | `#1d1a17` / texto perla / mango | Panel lateral acoplado |
 | `--tag-a/b/c` + `-bg` | rosa / amarillo / azul suaves | equivalentes oscuros | Pills de etiquetas del sistema |
 
 Radios: `--radius: 0.5rem` → `rounded-sm` 4.8px, `rounded-md` 6.4px,
@@ -68,7 +68,7 @@ Sombras (definidas con `--elevation-*` en `globals.css`):
 
 - `shadow-card`: superficies en reposo, muy sutil.
 - `shadow-raised`: hover/levantado de superficies clicables.
-- `shadow-pop`: sidebar flotante, popovers, dropdowns, selects y sheets.
+- `shadow-pop`: popovers, dropdowns, selects, sheets y paneles flotantes.
 
 ## 3. Reglas de uso
 
@@ -108,7 +108,7 @@ Sombras (definidas con `--elevation-*` en `globals.css`):
   provenientes de `palette.ts`/tokens. Nunca un hex nuevo en el componente.
 - **Mobile-first real:** 360px es el ancho mínimo de referencia. En mobile se
   usan listas, `Sheet`, topbar y FAB; en desktop (`lg+` para la tabla de
-  movimientos) tabla y sidebar flotante. No se achica una tabla desktop.
+  movimientos) tabla y sidebar acoplado. No se achica una tabla desktop.
 - **Sin abuso de cards:** no envolver cada métrica, fila o sección en una card.
   Agrupar métricas en una franja con divisores; reservar cards para piezas de
   contenido reales (gráfico, tabla, panel de cuentas). Nunca cards anidadas.
@@ -197,17 +197,22 @@ tokens por hex al actualizar primitivos.
 - **Gráficos:** SVG puro con `var(--chart-n)`, `var(--success)`,
   `var(--destructive)`, `var(--primary)`. No introducir librería de charts sin
   ADR; mantener `role="img"` y `aria-label`.
-- **Shell y navegación:** en desktop el sidebar es un panel flotante
-  `fixed inset-y-3 left-3 w-64 rounded-xl border border-sidebar-border
-  bg-sidebar shadow-pop`, oculto por defecto y sin empujar el contenido. Se
-  abre por hover sobre la zona izquierda, rueda sobre esa zona, foco/teclado o
-  click; se cierra al salir (con delay breve) o con `Escape`, salvo que esté
-  fijado con el pin. Usa `inert`/`aria-hidden` cuando está oculto. Contenido
-  compacto: patrimonio + período, CTA, navegación, cuentas agrupadas con
-  subtítulos discretos e íconos suaves, y ajustes/tema abajo. En mobile el
-  mismo contenido va en `Sheet` lateral, con topbar y FAB
-  (`bg-primary`, `shadow-pop`, `aria-label`). No duplicar estado de período en
-  pantallas: usar `useShell()`.
+- **Shell y navegación:** en desktop el sidebar es un panel acoplado a la
+  izquierda (`md:sticky md:top-0 h-dvh w-64 shrink-0 border-r
+  border-sidebar-border bg-sidebar`), abierto por defecto y recordado en
+  `localStorage` (`mango:sidebar-expanded`); al colapsar anima su ancho a `0`,
+  empuja el contenido con flex (sin overlay ni flotante) y usa
+  `inert`/`aria-hidden` cuando está oculto. El borde izquierdo de 12px actúa
+  como zona de hover/rueda para asomarlo temporalmente (se cierra al salir con
+  delay breve o con `Escape`); el botón `PanelLeftClose`/`PanelLeftOpen` del
+  header lo fija abierto o lo colapsa y persiste la preferencia. Jerarquía
+  discreta: marca + toggle, patrimonio neto compacto + selector de período
+  fantasma, navegación silenciosa, cuentas agrupadas sin íconos de categoría
+  con separadores sutiles `bg-border/60` y acción `+ Nueva cuenta` fantasma, y
+  footer plano con Ajustes/tema y un botón discreto `+ Nuevo movimiento` al
+  final (sin CTA primario arriba). En mobile el mismo contenido va en `Sheet`
+  lateral, con topbar y FAB (`bg-primary`, `shadow-pop`, `aria-label`). No
+  duplicar estado de período en pantallas: usar `useShell()`.
 
 ## 5. Cómo agregar o cambiar UI
 
@@ -232,6 +237,6 @@ tokens por hex al actualizar primitivos.
 - [ ] Layout fluido sin `max-w` fijo; tabla de Movimientos llena el alto útil en desktop.
 - [ ] Filtros de Movimientos cerrados por defecto; filtros de URL igual se aplican.
 - [ ] Explicaciones largas en `InfoHint`, no como texto permanente.
-- [ ] Sidebar flotante accesible: hover/rueda/foco, pin, `Escape`, `inert` oculto.
+- [ ] Sidebar acoplado accesible: abierto por defecto y persistido, toggle fija/colapsa, hover/rueda/foco en el borde, `Escape`, `inert` oculto.
 - [ ] Funciona en 360px y desktop; foco visible, labels y contraste.
 - [ ] `pnpm lint`, `pnpm typecheck` y tests relevantes en verde.

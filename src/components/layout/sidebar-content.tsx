@@ -5,8 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboardIcon,
-  Pin,
-  PinOff,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   ReceiptTextIcon,
   SettingsIcon,
@@ -18,6 +18,7 @@ import { useShell } from "./shell-provider";
 import { ThemeToggle } from "./theme-toggle";
 import { SignOutButton } from "./sign-out-button";
 import { brand } from "@/config/brand";
+import { SIDEBAR_ELEMENT_ID } from "@/lib/shell/sidebar";
 import { isSupabaseConfigured } from "@/server/supabase/config";
 import { Button } from "@/components/ui/button";
 import { computeWalletBalances, formatAmount } from "@/lib/local/adapters";
@@ -51,11 +52,11 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "text-sidebar-foreground/70 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors",
-              "hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+              "text-sidebar-foreground/65 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors",
+              "hover:bg-sidebar-accent/45 hover:text-sidebar-foreground",
               "focus-visible:ring-sidebar-ring focus-visible:ring-2 focus-visible:outline-none",
               active &&
-                "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                "bg-sidebar-accent/70 text-sidebar-accent-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
             )}
           >
             <item.icon className="size-4 shrink-0" />
@@ -69,16 +70,17 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
 export function SidebarContent({
   onNavigate,
-  pinned,
-  onTogglePin,
+  expanded,
+  onToggle,
 }: {
   onNavigate?: () => void;
-  pinned?: boolean;
-  onTogglePin?: () => void;
+  expanded?: boolean;
+  onToggle?: () => void;
 }) {
   const { data } = useWallet();
   const { openQuickTransaction } = useShell();
   const balances = useMemo(() => computeWalletBalances(data), [data]);
+  const toggleLabel = expanded ? "Colapsar menú" : "Fijar menú abierto";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -92,28 +94,33 @@ export function SidebarContent({
         <span className="font-heading text-[15px] font-semibold tracking-tight">
           {brand.name}
         </span>
-        {onTogglePin ? (
+        {onToggle ? (
           <Button
             variant="ghost"
             size="icon-xs"
-            className={cn("ml-auto", pinned && "text-accent-foreground")}
-            aria-label={pinned ? "Desfijar menú" : "Fijar menú"}
-            aria-pressed={pinned}
-            title={pinned ? "Desfijar menú" : "Fijar menú"}
-            onClick={onTogglePin}
+            className="text-subtle-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground ml-auto"
+            aria-label={toggleLabel}
+            aria-controls={SIDEBAR_ELEMENT_ID}
+            aria-expanded={expanded}
+            title={toggleLabel}
+            onClick={onToggle}
           >
-            {pinned ? <PinOff /> : <Pin />}
+            {expanded ? (
+              <PanelLeftClose className="size-4" />
+            ) : (
+              <PanelLeftOpen className="size-4" />
+            )}
           </Button>
         ) : null}
       </div>
 
-      <div className="px-4 pb-3">
+      <div className="px-4 pb-2.5">
         <div className="text-muted-foreground text-[10px] font-medium tracking-[0.08em] uppercase">
           Patrimonio neto
         </div>
         <div
           className={cn(
-            "font-heading mt-0.5 text-lg font-semibold tabular-nums",
+            "mt-0.5 text-sm font-medium tabular-nums",
             balances.netWorthMinor < 0 && "text-destructive"
           )}
         >
@@ -122,38 +129,38 @@ export function SidebarContent({
         <SidebarPeriodSelect />
       </div>
 
-      <div className="px-3 pb-3">
-        <Button
-          size="sm"
-          className="w-full"
-          onClick={() => {
-            onNavigate?.();
-            openQuickTransaction();
-          }}
-        >
-          <Plus className="size-4" /> Nuevo movimiento
-        </Button>
-      </div>
-
       <SidebarNav onNavigate={onNavigate} />
 
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto px-3 pb-3">
         <SidebarAccounts onNavigate={onNavigate} />
       </div>
 
-      <div className="border-sidebar-border flex items-center justify-between gap-2 border-t px-3 py-2.5">
-        <Link
-          href="/settings"
-          onClick={onNavigate}
-          className="text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:ring-sidebar-ring flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
-        >
-          <SettingsIcon className="size-4" />
-          Ajustes
-        </Link>
-        <div className="flex items-center gap-1">
-          {isSupabaseConfigured() ? <SignOutButton /> : null}
-          <ThemeToggle />
+      <div className="border-sidebar-border flex flex-col gap-0.5 border-t px-3 py-2">
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href="/settings"
+            onClick={onNavigate}
+            className="text-sidebar-foreground/65 hover:bg-sidebar-accent/45 hover:text-sidebar-foreground focus-visible:ring-sidebar-ring flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <SettingsIcon className="size-4" />
+            Ajustes
+          </Link>
+          <div className="flex items-center gap-1">
+            {isSupabaseConfigured() ? <SignOutButton /> : null}
+            <ThemeToggle />
+          </div>
         </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:bg-sidebar-accent/45 hover:text-sidebar-foreground h-7 w-full justify-start gap-2 px-2 text-xs font-normal"
+          onClick={() => {
+            onNavigate?.();
+            openQuickTransaction();
+          }}
+        >
+          <Plus className="size-3.5" /> Nuevo movimiento
+        </Button>
       </div>
     </div>
   );

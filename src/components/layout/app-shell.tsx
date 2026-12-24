@@ -1,7 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useRouter } from "next/navigation";
 import { MenuIcon, Plus, Sparkles, Undo2 } from "lucide-react";
 
@@ -17,15 +23,70 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "cn";
+import {
+  hasOpenFloatingLayer,
+  parseSidebarExpanded,
+  readSidebarExpanded,
+  SIDEBAR_CHANGE_EVENT,
+  SIDEBAR_ELEMENT_ID,
+  SIDEBAR_STORAGE_KEY,
+  shouldHandleSidebarEscape,
+  writeSidebarExpanded,
+} from "@/lib/shell/sidebar";
+
+let sidebarExpandedMemory: boolean | null = null;
+
+function getSidebarExpanded() {
+  if (sidebarExpandedMemory !== null) return sidebarExpandedMemory;
+  try {
+    return readSidebarExpanded(window.localStorage);
+  } catch {
+    return true;
+  }
+}
+
+function setSidebarExpandedPreference(next: boolean) {
+  sidebarExpandedMemory = next;
+  try {
+    writeSidebarExpanded(window.localStorage, next);
+  } catch {
+    // Keep the in-memory preference when localStorage is unavailable.
+  }
+  window.dispatchEvent(new Event(SIDEBAR_CHANGE_EVENT));
+}
+
+function subscribeSidebarExpanded(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== SIDEBAR_STORAGE_KEY) return;
+    sidebarExpandedMemory = parseSidebarExpanded(event.newValue);
+    onChange();
+  };
+  window.addEventListener(SIDEBAR_CHANGE_EVENT, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(SIDEBAR_CHANGE_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [pinned, setPinned] = useState(false);
+  const expanded = useSyncExternalStore(
+    subscribeSidebarExpanded,
+    getSidebarExpanded,
+    () => true
+  );
+  const [hoverOpen, setHoverOpen] = useState(false);
+  const [triggerFocused, setTriggerFocused] = useState(false);
+  const [motionEnabled, setMotionEnabled] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
+  const ignoreTriggerFocus = useRef(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const router = useRouter();
   const { openQuickTransaction } = useShell();
   const { demoMode, exitDemoMode } = useWallet();
+  const visible = expanded || hoverOpen;
 
   const clearCloseTimer = useCallback(() => {
     if (closeTimer.current) {
@@ -34,82 +95,144 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const openSidebar = useCallback(() => {
+  const focusTriggerWithoutOpening = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    ignoreTriggerFocus.current = true;
+    trigger.focus();
+    ignoreTriggerFocus.current = false;
+  }, []);
+
+  const restoreFocusAfterCollapse = useCallback(() => {
+    if (!asideRef.current?.contains(document.activeElement)) return;
+    window.setTimeout(() => {
+      const active = document.activeElement;
+      if (active === document.body || asideRef.current?.contains(active)) {
+        focusTriggerWithoutOpening();
+      }
+    }, 0);
+  }, [focusTriggerWithoutOpening]);
+
+  const openHover = useCallback(() => {
     clearCloseTimer();
-    setSidebarOpen(true);
-  }, [clearCloseTimer]);
+    setMotionEnabled(true);
+    if (!expanded) setHoverOpen(true);
+  }, [clearCloseTimer, expanded]);
+
+  const canAutoClose = useCallback(() => {
+    if (expanded) return false;
+    if (hasOpenFloatingLayer()) return false;
+    return !asideRef.current?.contains(document.activeElement);
+  }, [expanded]);
 
   const scheduleClose = useCallback(() => {
     clearCloseTimer();
-    if (pinned) return;
-    closeTimer.current = setTimeout(() => setSidebarOpen(false), 180);
-  }, [clearCloseTimer, pinned]);
+    if (!canAutoClose()) return;
+    closeTimer.current = setTimeout(() => {
+      closeTimer.current = null;
+      if (!canAutoClose()) return;
+      setHoverOpen(false);
+    }, 180);
+  }, [clearCloseTimer, canAutoClose]);
+
+  const toggleSidebar = useCallback(() => {
+    clearCloseTimer();
+    setMotionEnabled(true);
+    if (expanded) {
+      restoreFocusAfterCollapse();
+      setHoverOpen(false);
+      setSidebarExpandedPreference(false);
+    } else {
+      setHoverOpen(true);
+      setSidebarExpandedPreference(true);
+    }
+  }, [clearCloseTimer, expanded, restoreFocusAfterCollapse]);
+
+  const handleTriggerFocus = useCallback(() => {
+    setTriggerFocused(true);
+    if (ignoreTriggerFocus.current) return;
+    openHover();
+  }, [openHover]);
+
+  const handleTriggerBlur = useCallback(() => {
+    setTriggerFocused(false);
+    scheduleClose();
+  }, [scheduleClose]);
 
   useEffect(() => {
-    if (!sidebarOpen) return;
+    if (!hoverOpen || expanded) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setPinned(false);
-        setSidebarOpen(false);
+      if (
+        !shouldHandleSidebarEscape({
+          key: event.key,
+          defaultPrevented: event.defaultPrevented,
+          hasOpenOverlay: hasOpenFloatingLayer(),
+        })
+      ) {
+        return;
       }
+      clearCloseTimer();
+      restoreFocusAfterCollapse();
+      setHoverOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [sidebarOpen]);
+  }, [hoverOpen, expanded, clearCloseTimer, restoreFocusAfterCollapse]);
 
   useEffect(() => clearCloseTimer, [clearCloseTimer]);
 
   return (
     <div className="bg-background flex min-h-dvh">
       <button
+        ref={triggerRef}
         type="button"
         aria-label="Mostrar menú"
-        aria-expanded={sidebarOpen}
-        onMouseEnter={openSidebar}
-        onPointerEnter={openSidebar}
+        aria-controls={SIDEBAR_ELEMENT_ID}
+        aria-expanded={visible}
+        tabIndex={visible && !triggerFocused ? -1 : 0}
+        aria-hidden={visible && !triggerFocused}
+        onMouseEnter={openHover}
+        onPointerEnter={openHover}
         onMouseLeave={scheduleClose}
-        onFocus={openSidebar}
-        onWheel={openSidebar}
-        onClick={openSidebar}
-        className="group fixed inset-y-0 left-0 z-40 hidden w-4 cursor-default focus-visible:outline-none md:block"
+        onFocus={handleTriggerFocus}
+        onBlur={handleTriggerBlur}
+        onWheel={openHover}
+        onClick={openHover}
+        className={cn(
+          "group fixed inset-y-0 left-0 z-40 hidden w-3 cursor-default focus-visible:outline-none md:block",
+          visible && "pointer-events-none"
+        )}
       >
         <span
           aria-hidden="true"
-          className="bg-border group-hover:bg-primary/50 group-focus-visible:bg-primary/70 pointer-events-none absolute top-1/2 left-1 flex h-10 w-1 -translate-y-1/2 rounded-full transition-all duration-200 group-hover:h-16 group-focus-visible:h-16"
+          className="bg-border group-hover:bg-primary/50 group-focus-visible:bg-primary/70 pointer-events-none absolute top-1/2 left-0 flex h-10 w-1 -translate-y-1/2 rounded-full transition-all duration-200 group-hover:h-16 group-focus-visible:h-16"
         />
       </button>
 
-      <div
-        aria-hidden={!sidebarOpen}
-        inert={!sidebarOpen}
-        onMouseEnter={openSidebar}
+      <aside
+        id={SIDEBAR_ELEMENT_ID}
+        ref={asideRef}
+        aria-hidden={!visible}
+        inert={!visible}
+        onMouseEnter={openHover}
         onMouseLeave={scheduleClose}
-        onFocus={openSidebar}
+        onFocus={openHover}
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node)) {
             scheduleClose();
           }
         }}
         className={cn(
-          "bg-sidebar text-sidebar-foreground border-sidebar-border shadow-pop fixed inset-y-3 left-3 z-50 hidden w-64 overflow-hidden rounded-xl border transition-[transform,opacity,visibility] duration-200 md:flex md:flex-col",
-          sidebarOpen
-            ? "visible translate-x-0 opacity-100"
-            : "invisible -translate-x-[calc(100%+1rem)] opacity-0"
+          "bg-sidebar text-sidebar-foreground border-sidebar-border relative z-40 hidden h-dvh shrink-0 self-start overflow-hidden border-r motion-reduce:transition-none md:sticky md:top-0 md:block",
+          motionEnabled &&
+            "transition-[width] duration-200 ease-out motion-reduce:transition-none",
+          visible ? "w-64" : "w-0 border-r-0"
         )}
       >
-        <SidebarContent
-          pinned={pinned}
-          onTogglePin={() => {
-            if (pinned) {
-              setPinned(false);
-              scheduleClose();
-            } else {
-              setPinned(true);
-              openSidebar();
-            }
-          }}
-        />
-      </div>
+        <div className="flex h-full w-64 flex-col">
+          <SidebarContent expanded={expanded} onToggle={toggleSidebar} />
+        </div>
+      </aside>
 
       <header className="bg-background fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b px-2 md:hidden">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -143,12 +266,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Button>
       </header>
 
-      <main
-        className={cn(
-          "min-w-0 flex-1 pt-14 pb-16 transition-[padding-left] duration-200 md:pt-0 md:pb-0",
-          pinned && "md:pl-[17.5rem]"
-        )}
-      >
+      <main className="min-w-0 flex-1 pt-14 pb-16 md:pt-0 md:pb-0">
         {demoMode ? (
           <div className="bg-warning-soft border-b px-4 py-2 md:sticky md:top-0 md:z-30">
             <div className="flex flex-wrap items-center justify-between gap-2">

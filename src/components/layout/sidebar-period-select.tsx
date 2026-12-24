@@ -88,9 +88,9 @@ export function SidebarPeriodSelect() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
-            className="bg-card mt-3 w-full justify-between gap-2"
+            className="text-muted-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-foreground mt-1 -ml-2 h-7 max-w-[calc(100%+0.5rem)] justify-start gap-1.5 px-2 text-xs font-normal"
           >
             <span className="flex min-w-0 items-center gap-1.5">
               <CalendarDays className="size-3.5 shrink-0" />
