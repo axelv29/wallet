@@ -143,7 +143,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Button>
       </header>
 
-      <main className="min-w-0 flex-1 pt-14 pb-16 md:pt-0 md:pb-0">
+      <main
+        className={cn(
+          "min-w-0 flex-1 pt-14 pb-16 transition-[padding-left] duration-200 md:pt-0 md:pb-0",
+          pinned && "md:pl-[17.5rem]"
+        )}
+      >
         {demoMode ? (
           <div className="bg-warning-soft border-b px-4 py-2 md:sticky md:top-0 md:z-30">
             <div className="flex flex-wrap items-center justify-between gap-2">
