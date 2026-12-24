@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import { Download, Upload, Trash2 } from "lucide-react";
+import { Download, Sparkles, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ import {
   type ImportMode,
   type ImportReport,
 } from "@/lib/local/backup";
+import { addDemoData, hasDemoData } from "@/lib/local/demo-data";
 import { useWallet } from "@/lib/local/wallet-provider";
 import { isSupabaseConfigured } from "@/server/supabase/config";
 
@@ -237,14 +238,35 @@ export function SystemSettings() {
               ? "Supabase configurado (sincronización en etapa final)."
               : "Modo local activo. Sincronización con Supabase prevista para una etapa final."}
           </p>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            onClick={() => setConfirmReset(true)}
-          >
-            <Trash2 className="mr-1 size-4" /> Borrar datos locales
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                const next = addDemoData(data);
+                await replace(next);
+                toast.success(
+                  hasDemoData(data)
+                    ? "Datos de ejemplo actualizados."
+                    : "Datos de ejemplo cargados."
+                );
+              }}
+            >
+              <Sparkles className="mr-1 size-4" />
+              {hasDemoData(data)
+                ? "Recargar datos de ejemplo"
+                : "Cargar datos de ejemplo"}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => setConfirmReset(true)}
+            >
+              <Trash2 className="mr-1 size-4" /> Borrar datos locales
+            </Button>
+          </div>
         </CardContent>
       </Card>
 

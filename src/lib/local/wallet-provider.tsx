@@ -13,7 +13,10 @@ import {
 import { toast } from "sonner";
 
 import { defaultRepository, type LocalWalletRepository } from "./repository";
+import { addDemoData } from "./demo-data";
 import { createDefaultData, type LocalWalletData } from "./types";
+
+const DEV_DEMO_FLAG = "mango:dev-demo-seeded";
 
 interface WalletContextValue {
   data: LocalWalletData;
@@ -63,15 +66,27 @@ export function WalletProvider({
       .load()
       .then(async (loaded) => {
         if (!active) return;
-        if (loaded) {
-          dataRef.current = loaded;
-          setData(loaded);
-        } else {
-          const initial = createDefaultData();
-          dataRef.current = initial;
-          setData(initial);
+        let initial = loaded ?? createDefaultData();
+        if (!loaded) {
           await repository.save(initial);
         }
+        const canAutoSeed =
+          process.env.NODE_ENV === "development" &&
+          initial.accounts.length === 0 &&
+          initial.transactions.length === 0 &&
+          typeof window !== "undefined" &&
+          window.localStorage.getItem(DEV_DEMO_FLAG) !== "1";
+        if (canAutoSeed) {
+          initial = addDemoData(initial);
+          try {
+            window.localStorage.setItem(DEV_DEMO_FLAG, "1");
+          } catch {
+            // Si el navegador bloquea localStorage, el seed sigue siendo válido.
+          }
+          await repository.save(initial);
+        }
+        dataRef.current = initial;
+        setData(initial);
         setReady(true);
       })
       .catch((err: unknown) => {
