@@ -89,6 +89,18 @@ describe("dashboard helpers", () => {
     const all = getPeriodRange({ type: "all" }, "2026-12-22");
     expect(all.from).toBeNull();
     expect(all.label).toBe("Histórico");
+
+    const custom = getPeriodRange(
+      { type: "range", from: "2026-12-01", to: "2026-12-15" },
+      "2026-12-22"
+    );
+    expect(custom).toMatchObject({
+      from: "2026-12-01",
+      to: "2026-12-15",
+      prevFrom: "2026-11-16",
+      prevTo: "2026-11-30",
+    });
+    expect(custom.label).toBe("01/12/2026 – 15/12/2026");
   });
 
   it("computes totals, previous delta, savings pct, categories and top lists", () => {

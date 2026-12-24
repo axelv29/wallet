@@ -192,12 +192,15 @@ export function TransactionsView({
         </>
       )}
 
-      <TransactionFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        transaction={editingTx}
-        defaults={formDefaults}
-      />
+      {formOpen ? (
+        <TransactionFormDialog
+          key={editingTx?.id ?? "new"}
+          open={formOpen}
+          onOpenChange={setFormOpen}
+          transaction={editingTx}
+          defaults={formDefaults}
+        />
+      ) : null}
 
       <SplitsDialog
         open={splitsTx !== null}

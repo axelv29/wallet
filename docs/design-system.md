@@ -125,6 +125,11 @@ hex al actualizar primitivos.
 - **Gráficos:** SVG puro con `var(--chart-n)`, `var(--success)`,
   `var(--destructive)`, `var(--primary)`. No introducir librería de charts sin
   ADR; mantener `role="img"` y `aria-label`.
+- **Shell y navegación:** sidebar `bg-sidebar` con marca, patrimonio neto en
+  `bg-surface-raised`, período compartido y cuentas agrupadas; en mobile el
+  mismo contenido va en `Sheet` lateral y el alta rápida usa FAB
+  (`bg-primary`, `shadow-pop`, `aria-label`). No duplicar estado de período en
+  pantallas: usar `useShell()`.
 
 ## 5. Cómo agregar o cambiar UI
 

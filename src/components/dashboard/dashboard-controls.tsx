@@ -21,39 +21,44 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { addMonths } from "@/lib/local/credit-card";
-import type { DashboardPeriodType } from "@/lib/local/dashboard";
+import { currentMonth } from "@/lib/local/credit-card";
+import type {
+  DashboardPeriod,
+  DashboardPeriodType,
+} from "@/lib/local/dashboard";
 import type { LocalAccount } from "@/lib/local/types";
+import { periodForDashboardType, shiftPeriodMonth } from "@/lib/shell/period";
 
 export function DashboardControls({
-  periodType,
-  month,
+  period,
   accounts,
   selectedAccounts,
-  onPeriodTypeChange,
-  onMonthChange,
+  onPeriodChange,
   onToggleAccount,
   onClearAccounts,
 }: {
-  periodType: DashboardPeriodType;
-  month: string;
+  period: DashboardPeriod;
   accounts: LocalAccount[];
   selectedAccounts: string[];
-  onPeriodTypeChange: (value: DashboardPeriodType) => void;
-  onMonthChange: (month: string) => void;
+  onPeriodChange: (period: DashboardPeriod) => void;
   onToggleAccount: (accountId: string, checked: boolean) => void;
   onClearAccounts: () => void;
 }) {
   const activeAccounts = accounts.filter((a) => !a.archivedAt);
+  const todayMonth = currentMonth();
+  const month =
+    period.type === "month" ? (period.month ?? todayMonth) : todayMonth;
 
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 py-4">
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            value={periodType}
+            value={period.type}
             onValueChange={(value) =>
-              onPeriodTypeChange(value as DashboardPeriodType)
+              onPeriodChange(
+                periodForDashboardType(value as DashboardPeriodType, todayMonth)
+              )
             }
           >
             <SelectTrigger className="w-[170px]">
@@ -63,17 +68,20 @@ export function DashboardControls({
               <SelectItem value="month">Mes</SelectItem>
               <SelectItem value="3m">Últimos 3 meses</SelectItem>
               <SelectItem value="6m">Últimos 6 meses</SelectItem>
+              <SelectItem value="range">Personalizado</SelectItem>
               <SelectItem value="all">Histórico</SelectItem>
             </SelectContent>
           </Select>
 
-          {periodType === "month" ? (
+          {period.type === "month" ? (
             <div className="flex items-center gap-1">
               <Button
                 variant="outline"
                 size="icon-sm"
                 aria-label="Mes anterior"
-                onClick={() => onMonthChange(addMonths(month, -1))}
+                onClick={() =>
+                  onPeriodChange(shiftPeriodMonth(period, -1, todayMonth))
+                }
               >
                 <ChevronLeftIcon />
               </Button>
@@ -81,7 +89,9 @@ export function DashboardControls({
                 type="month"
                 value={month}
                 onChange={(e) => {
-                  if (e.target.value) onMonthChange(e.target.value);
+                  if (e.target.value) {
+                    onPeriodChange({ type: "month", month: e.target.value });
+                  }
                 }}
                 className="w-[150px]"
                 aria-label="Mes"
@@ -90,7 +100,9 @@ export function DashboardControls({
                 variant="outline"
                 size="icon-sm"
                 aria-label="Mes siguiente"
-                onClick={() => onMonthChange(addMonths(month, 1))}
+                onClick={() =>
+                  onPeriodChange(shiftPeriodMonth(period, 1, todayMonth))
+                }
               >
                 <ChevronRightIcon />
               </Button>

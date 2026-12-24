@@ -20,11 +20,9 @@ import {
   formatAmount,
   getAccountCurrency,
 } from "@/lib/local/adapters";
+import { useShell } from "@/components/layout/shell-provider";
 import { currentMonth, todayIso } from "@/lib/local/credit-card";
-import {
-  computeDashboard,
-  type DashboardPeriodType,
-} from "@/lib/local/dashboard";
+import { computeDashboard } from "@/lib/local/dashboard";
 import { useWallet } from "@/lib/local/wallet-provider";
 
 import { DashboardAccountsSection } from "./dashboard-accounts-section";
@@ -42,12 +40,11 @@ import {
 
 export function DashboardView() {
   const { data, ready } = useWallet();
+  const { period, setPeriod } = useShell();
   const router = useRouter();
   const today = todayIso();
   const thisMonth = currentMonth();
 
-  const [periodType, setPeriodType] = useState<DashboardPeriodType>("month");
-  const [month, setMonth] = useState(thisMonth);
   const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);
   const [chartMonth, setChartMonth] = useState(thisMonth);
   const [calendarMonth, setCalendarMonth] = useState(thisMonth);
@@ -65,13 +62,13 @@ export function DashboardView() {
   const dashboard = useMemo(
     () =>
       computeDashboard(data, {
-        period: { type: periodType, month },
+        period,
         accountIds,
         chartMonth,
         calendarMonth,
         today,
       }),
-    [data, periodType, month, accountIds, chartMonth, calendarMonth, today]
+    [data, period, accountIds, chartMonth, calendarMonth, today]
   );
 
   const format = (minor: number) => formatAmount(minor, data.settings);
@@ -127,10 +124,15 @@ export function DashboardView() {
     );
   }
 
+  const pageTitle =
+    period.type === "month" && (period.month ?? thisMonth) === thisMonth
+      ? "Este mes"
+      : "Dashboard";
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Este mes"
+        title={pageTitle}
         description={`Resumen de ${dashboard.period.label} en ${data.settings.currency}. Datos guardados localmente en este dispositivo.`}
         actions={
           <>
@@ -168,12 +170,10 @@ export function DashboardView() {
       />
 
       <DashboardControls
-        periodType={periodType}
-        month={month}
+        period={period}
         accounts={data.accounts}
         selectedAccounts={selectedAccounts}
-        onPeriodTypeChange={setPeriodType}
-        onMonthChange={setMonth}
+        onPeriodChange={setPeriod}
         onToggleAccount={toggleAccount}
         onClearAccounts={() => setSelectedAccounts([])}
       />
@@ -204,7 +204,10 @@ export function DashboardView() {
           onToggleHidden={toggleCategoryHidden}
           onGoCategory={(name) =>
             goTransactions({
-              month: periodType === "month" ? month : thisMonth,
+              month:
+                period.type === "month"
+                  ? (period.month ?? thisMonth)
+                  : thisMonth,
               categoryName: name,
             })
           }

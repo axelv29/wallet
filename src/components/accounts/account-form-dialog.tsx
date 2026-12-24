@@ -39,18 +39,19 @@ export function AccountFormDialog({
   open,
   onOpenChange,
   account,
+  defaultType,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   account?: LocalAccount | null;
+  defaultType?: string;
 }) {
   const { data, update } = useWallet();
+  const initialType = account?.customType
+    ? `custom:${account.customType}`
+    : (account?.type ?? defaultType ?? "liquid");
   const [name, setName] = useState(account?.name ?? "");
-  const [type, setType] = useState<string>(
-    account?.customType
-      ? `custom:${account.customType}`
-      : (account?.type ?? "liquid")
-  );
+  const [type, setType] = useState<string>(initialType);
   const [currency, setCurrency] = useState<string>(
     account?.currency ?? data.settings.currency
   );
@@ -79,7 +80,7 @@ export function AccountFormDialog({
       setType(
         account?.customType
           ? `custom:${account.customType}`
-          : (account?.type ?? "liquid")
+          : (account?.type ?? defaultType ?? "liquid")
       );
       setCurrency(account?.currency ?? data.settings.currency);
       setBalance(

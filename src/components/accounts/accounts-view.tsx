@@ -240,11 +240,14 @@ export function AccountsView() {
         </div>
       ) : null}
 
-      <AccountFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        account={editing}
-      />
+      {formOpen ? (
+        <AccountFormDialog
+          key={editing?.id ?? "new"}
+          open={formOpen}
+          onOpenChange={setFormOpen}
+          account={editing}
+        />
+      ) : null}
       {adjusting ? (
         <BalanceAdjustmentDialog
           open={Boolean(adjusting)}

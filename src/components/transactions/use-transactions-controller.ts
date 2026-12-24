@@ -5,12 +5,13 @@ import { toast } from "sonner";
 
 import type { TransactionRowHandlers } from "./transaction-row-menu";
 import type { TransactionFormDefaults } from "./transaction-form-dialog";
+import { useShell } from "@/components/layout/shell-provider";
 import {
   computeWalletBalances,
   formatAmount,
   getAccountCurrency,
 } from "@/lib/local/adapters";
-import { currentMonth } from "@/lib/local/credit-card";
+import { currentMonth, todayIso } from "@/lib/local/credit-card";
 import {
   addTagToSelection,
   allSelectionExcluded,
@@ -38,22 +39,42 @@ import {
 } from "@/lib/local/transactions-ops";
 import type { LocalTransaction, LocalWalletData } from "@/lib/local/types";
 import { useWallet } from "@/lib/local/wallet-provider";
+import {
+  hasExplicitPeriodFilter,
+  transactionPeriodPatch,
+} from "@/lib/shell/period";
 
 export function useTransactionsController(
   initialFilters?: TransactionInitialFilters
 ) {
   const { data, update } = useWallet();
+  const { period } = useShell();
+  const today = todayIso();
   const todayMonth = currentMonth();
+  const effectiveInitial = hasExplicitPeriodFilter(initialFilters)
+    ? initialFilters
+    : {
+        ...initialFilters,
+        ...transactionPeriodPatch(period, todayMonth, today),
+      };
   const [filters, setFilters] = useState<TransactionViewFilters>(() =>
     createTransactionViewFilters({
       todayMonth,
       showFuture: data.settings.viewPrefs.showFutureTxs !== false,
-      initial: initialFilters,
+      initial: effectiveInitial,
     })
   );
   const [showFilters, setShowFilters] = useState(() =>
-    shouldShowFiltersInitially(initialFilters)
+    shouldShowFiltersInitially(effectiveInitial)
   );
+  const [syncedPeriod, setSyncedPeriod] = useState(period);
+  if (syncedPeriod !== period) {
+    setSyncedPeriod(period);
+    setFilters((current) => ({
+      ...current,
+      ...transactionPeriodPatch(period, todayMonth, today),
+    }));
+  }
   const [sort, setSort] = useState(DEFAULT_TRANSACTION_SORT);
   const [selected, setSelected] = useState<string[]>([]);
   const [expandedSplits, setExpandedSplits] = useState<string[]>([]);

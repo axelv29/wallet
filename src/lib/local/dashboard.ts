@@ -3,12 +3,15 @@ import { addMonths, currentMonth, todayIso } from "./credit-card";
 import { monthRange } from "@/lib/domain/dates";
 import type { LocalSettings, LocalTransaction, LocalWalletData } from "./types";
 
-export type DashboardPeriodType = "month" | "3m" | "6m" | "all";
+export type DashboardPeriodType = "month" | "3m" | "6m" | "range" | "all";
 
 export interface DashboardPeriod {
   type: DashboardPeriodType;
   /** Mes YYYY-MM, usado cuando type = 'month'. */
   month?: string;
+  /** Rango ISO inclusivo, usado cuando type = 'range'. */
+  from?: string;
+  to?: string;
 }
 
 export interface PeriodRange {
@@ -160,6 +163,21 @@ export function getPeriodRange(
       prevLabel: monthLabel(prevMonth),
     };
   }
+  if (period.type === "range") {
+    const from = period.from || `${thisMonth}-01`;
+    const to = period.to || addDaysIso(from, 0);
+    const span = Math.max(0, diffDays(from, to));
+    const prevTo = addDaysIso(from, -1);
+    const prevFrom = addDaysIso(prevTo, -span);
+    return {
+      from,
+      to,
+      prevFrom,
+      prevTo,
+      label: `${rangeDayLabel(from)} – ${rangeDayLabel(to)}`,
+      prevLabel: "período anterior",
+    };
+  }
   if (period.type === "3m" || period.type === "6m") {
     const span = period.type === "3m" ? 3 : 6;
     const from = `${addMonths(thisMonth, -(span - 1))}-01`;
@@ -183,6 +201,10 @@ export function getPeriodRange(
     label: "Histórico",
     prevLabel: "",
   };
+}
+
+function rangeDayLabel(date: string): string {
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
 }
 
 export function convertTxMinor(
