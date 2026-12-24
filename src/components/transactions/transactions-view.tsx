@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeftRight, Plus, Search } from "lucide-react";
+import { ArrowLeftRight, FileSpreadsheet, Plus, Search } from "lucide-react";
 
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { BulkCategoryDialog } from "./bulk-category-dialog";
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
+import { ImportStatementDialog } from "./import-statement-dialog";
 import { InstallmentsDialog } from "./installments-dialog";
 import { SplitsDialog } from "./splits-dialog";
 import { TransactionFormDialog } from "./transaction-form-dialog";
@@ -28,6 +29,7 @@ export function TransactionsView({
   initialFilters?: TransactionInitialFilters;
 }) {
   const [transferOpen, setTransferOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const {
     data,
     todayMonth,
@@ -94,6 +96,9 @@ export function TransactionsView({
         description="Registrá, filtrá y organizá todos tus ingresos y gastos"
         actions={
           <>
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <FileSpreadsheet className="size-4" /> Importar
+            </Button>
             <Button variant="outline" onClick={() => setTransferOpen(true)}>
               <ArrowLeftRight className="size-4" /> Transferir
             </Button>
@@ -227,6 +232,10 @@ export function TransactionsView({
 
       {transferOpen ? (
         <TransferDialog open={transferOpen} onOpenChange={setTransferOpen} />
+      ) : null}
+
+      {importOpen ? (
+        <ImportStatementDialog open={importOpen} onOpenChange={setImportOpen} />
       ) : null}
 
       <SplitsDialog
