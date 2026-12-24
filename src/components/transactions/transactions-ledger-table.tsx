@@ -274,7 +274,7 @@ export function TransactionsLedgerTable({
             ))
           : rows.map(renderRow)}
       </TableBody>
-      <TableFooter className="bg-card/95 sticky bottom-0 z-10 backdrop-blur">
+      <TableFooter className="bg-card sticky bottom-0 z-10">
         <TableRow>
           <TableCell />
           {columns.showColDate !== false ? <TableCell /> : null}

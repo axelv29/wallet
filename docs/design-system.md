@@ -86,7 +86,9 @@ Sombras (definidas con `--elevation-*` en `globals.css`):
   diálogos y scroll de página. Pista transparente, sin flechas, pulgar fino
   redondeado con tokens `--scrollbar-thumb` / `--scrollbar-thumb-hover`, oculto
   hasta scrollear (se desvanece a los ~900ms de inactividad) o hasta hacer hover
-  en el borde derecho/inferior del contenedor (zona de 16px).
+  en el borde derecho/inferior del contenedor (zona de 16px). La pista tiene un
+  margen de 4px en ambos ejes para que el pulgar nunca toque los bordes de la
+  card (también aplica a scrollbars horizontales).
   `ScrollbarVisibilityManager` (montado en `Providers`) escucha scroll y
   pointermove de forma delegada en `document`, marca el contenedor con
   `data-scrollbar-visible` y cubre también portales de Radix. El CSS vive en
@@ -150,7 +152,7 @@ tokens por hex al actualizar primitivos.
   el color persistido con fondo suave (`color-mix` o `bg-{color}/15`).
 - **Tabla ledger (desktop):** `Table` shadcn con `containerClassName` para el
   scroll interno (`min-h-0 flex-1 overflow-auto`), `TableHead` sticky con
-  fondo `bg-card/95` + blur, filas densas (`px-3 py-2 text-[13px]`),
+  fondo `bg-card` opaco y sin blur, filas densas (`px-3 py-2 text-[13px]`),
   `tabular-nums`, selección por checkbox, acciones en `DropdownMenu`, footer
   sticky y `EmptyState` centrado. En mobile (<`lg`) se renderiza una lista
   compacta sin cards individuales por fila, con separadores `divide-y`.
@@ -183,7 +185,10 @@ tokens por hex al actualizar primitivos.
   sticky/full-width.
 - **Diálogos/Sheet:** `Dialog` para edición/confirmación; `Sheet` para
   navegación o alta rápida en mobile. Usar `shadow-pop` en superficies
-  flotantes y limitar `max-w`/`max-h` al viewport.
+  flotantes y limitar `max-w`/`max-h` al viewport. Los overlays usan fade con
+  `bg-black/20` **sin `backdrop-blur`** (el blur de overlays y sticky headers
+  provoca frames perdidos al abrir diálogos/menús y al scrollear); evitar
+  `backdrop-filter` en superficies grandes o sticky.
 - **Estados:** `Skeleton` en carga, `EmptyState` (icono obligatorio, título,
   descripción, acción opcional) para vacíos, `toast` de `sonner` para feedback.
 - **Gráficos:** SVG puro con `var(--chart-n)`, `var(--success)`,

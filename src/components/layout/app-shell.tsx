@@ -111,7 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         />
       </div>
 
-      <header className="bg-background/90 fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b px-2 backdrop-blur md:hidden">
+      <header className="bg-background fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b px-2 md:hidden">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon-sm" aria-label="Abrir menú">

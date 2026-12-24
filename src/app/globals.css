@@ -223,7 +223,12 @@
       height: 8px;
     }
 
-    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-track {
+      background: transparent;
+      /* Margen en ambos ejes: el pulgar nunca toca los bordes de la card. */
+      margin: 4px;
+    }
+
     *::-webkit-scrollbar-corner {
       background: transparent;
     }
