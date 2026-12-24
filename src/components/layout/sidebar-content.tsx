@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboardIcon,
   PanelLeftClose,
@@ -10,6 +10,7 @@ import {
   Plus,
   ReceiptTextIcon,
   SettingsIcon,
+  Sparkles,
 } from "lucide-react";
 
 import { SidebarAccounts } from "./sidebar-accounts";
@@ -82,8 +83,9 @@ export function SidebarContent({
   collapsed?: boolean;
   onToggleCollapse?: () => void;
 }) {
-  const { data } = useWallet();
+  const { data, demoMode, enterDemoMode, exitDemoMode } = useWallet();
   const { openQuickTransaction } = useShell();
+  const router = useRouter();
   const balances = useMemo(() => computeWalletBalances(data), [data]);
 
   const brandIcon = (
@@ -171,6 +173,23 @@ export function SidebarContent({
               }}
             >
               <Plus className="size-4" /> Nuevo movimiento
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2 w-full"
+              onClick={() => {
+                onNavigate?.();
+                if (demoMode) {
+                  exitDemoMode();
+                  router.push("/");
+                } else {
+                  enterDemoMode();
+                }
+              }}
+            >
+              <Sparkles className="size-4" />
+              {demoMode ? "Salir de ejemplo" : "Cuenta de ejemplo"}
             </Button>
           </div>
 

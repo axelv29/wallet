@@ -59,7 +59,7 @@ Usar **pnpm** (disponible vía `corepack pnpm ...` si el shim no está activo):
 - **R1 (hecho):** identidad/design tokens v1, DM Sans, auditoría y limpieza de tokens, `docs/design-system.md` y auditoría de estructura en `planning/STRUCTURE_AUDIT.md`.
 - **R2 (hecho):** `transactions-view` y `dashboard-view` partidos en subcomponentes + `use-transactions-controller`; filtros, orden, totales, selección y bulk en helpers puros testeados (`transaction-filters.ts`, `transaction-bulk.ts`, `formatDeltaText`).
 - **R3 (hecho):** shell fiel v1 mejorado (sidebar colapsable con patrimonio neto, período compartido y quick-add por grupo; drawer mobile + barra superior + FAB; `ShellProvider`).
-- **R4 (hecho):** tabla de movimientos: filtros por columna con operadores, edición inline accesible (doble clic o Enter/F2), agrupación por período de cierre/mes, selección de grupo, transferencias entre cuentas y demo data (`a0d6680`, `eab8666`).
+- **R4 (hecho):** tabla de movimientos: filtros por columna con operadores, edición inline accesible con sugerencias en Popover tokenizado, agrupación por período, selección de grupo, transferencias y **cuenta de ejemplo aislada en memoria** (no persiste cambios; al salir restaura los datos reales) (`a0d6680`, `eab8666` + fixes).
 - **R5:** dashboard/cuentas/ajustes con la nueva identidad y paridad funcional.
 - **R6:** import CSV/XLS determinista con mapeo, preview y dedupe; sin IA/Gemini.
 - **R7:** QA visual desktop/mobile, tests y cierre.

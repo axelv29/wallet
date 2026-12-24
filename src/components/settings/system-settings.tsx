@@ -2,7 +2,14 @@
 
 import { useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import { Download, Sparkles, Trash2, Upload } from "lucide-react";
+import {
+  Download,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Undo2,
+  Upload,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -29,7 +36,6 @@ import {
   type ImportMode,
   type ImportReport,
 } from "@/lib/local/backup";
-import { addDemoData, hasDemoData } from "@/lib/local/demo-data";
 import { useWallet } from "@/lib/local/wallet-provider";
 import { isSupabaseConfigured } from "@/server/supabase/config";
 
@@ -72,7 +78,8 @@ export function AppearanceSettings() {
 }
 
 export function SystemSettings() {
-  const { data, replace, reset } = useWallet();
+  const { data, replace, reset, demoMode, enterDemoMode, exitDemoMode } =
+    useWallet();
   const inputRef = useRef<HTMLInputElement>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
   const [mode, setMode] = useState<ImportMode>("replace");
@@ -226,46 +233,71 @@ export function SystemSettings() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Datos locales</CardTitle>
+          <CardTitle>
+            Datos locales
+            {demoMode ? (
+              <span className="bg-warning-soft text-foreground ml-2 rounded px-1.5 py-0.5 text-[10px] font-medium">
+                Modo ejemplo
+              </span>
+            ) : null}
+          </CardTitle>
           <CardDescription>
+            {demoMode ? "Sandbox en memoria · " : ""}
             {data.accounts.length} cuentas · {data.transactions.length}{" "}
             movimientos.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-muted-foreground text-sm">
-            {isSupabaseConfigured()
-              ? "Supabase configurado (sincronización en etapa final)."
-              : "Modo local activo. Sincronización con Supabase prevista para una etapa final."}
+            {demoMode
+              ? "Estás probando la cuenta de ejemplo: podés crear, editar y borrar todo lo que quieras. Los cambios no se guardan y se descartan al volver a tus cuentas."
+              : isSupabaseConfigured()
+                ? "Supabase configurado (sincronización en etapa final)."
+                : "Modo local activo. Sincronización con Supabase prevista para una etapa final."}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={async () => {
-                const next = addDemoData(data);
-                await replace(next);
-                toast.success(
-                  hasDemoData(data)
-                    ? "Datos de ejemplo actualizados."
-                    : "Datos de ejemplo cargados."
-                );
-              }}
-            >
-              <Sparkles className="mr-1 size-4" />
-              {hasDemoData(data)
-                ? "Recargar datos de ejemplo"
-                : "Cargar datos de ejemplo"}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              onClick={() => setConfirmReset(true)}
-            >
-              <Trash2 className="mr-1 size-4" /> Borrar datos locales
-            </Button>
+            {demoMode ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    await reset();
+                    toast.success("Cuenta de ejemplo reiniciada.");
+                  }}
+                >
+                  <RotateCcw className="mr-1 size-4" /> Reiniciar ejemplo
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={exitDemoMode}
+                >
+                  <Undo2 className="mr-1 size-4" /> Volver a mis cuentas
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={enterDemoMode}
+                >
+                  <Sparkles className="mr-1 size-4" /> Probar cuenta de ejemplo
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setConfirmReset(true)}
+                >
+                  <Trash2 className="mr-1 size-4" /> Borrar datos locales
+                </Button>
+              </>
+            )}
           </div>
         </CardContent>
       </Card>

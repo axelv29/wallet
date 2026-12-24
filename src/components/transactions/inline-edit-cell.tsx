@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "@/components/ui/popover";
 import { cn } from "cn";
 
 export function InlineEditCell({
@@ -33,13 +38,26 @@ export function InlineEditCell({
   const [invalid, setInvalid] = useState(false);
   const doneRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const listId = useId();
 
   useEffect(() => {
     if (!editing) return;
     inputRef.current?.focus();
     inputRef.current?.select();
   }, [editing]);
+
+  const normalizedDraft = draft.trim().toLowerCase();
+  const matchingSuggestions = (suggestions ?? [])
+    .filter(
+      (item) => !normalizedDraft || item.toLowerCase().includes(normalizedDraft)
+    )
+    .slice(0, 8);
+  const showSuggestions =
+    editing &&
+    matchingSuggestions.length > 0 &&
+    !(
+      matchingSuggestions.length === 1 &&
+      matchingSuggestions[0].toLowerCase() === normalizedDraft
+    );
 
   function begin() {
     doneRef.current = false;
@@ -54,6 +72,26 @@ export function InlineEditCell({
     setEditing(false);
   }
 
+  function finishWith(nextValue: string): boolean {
+    const ok = onSave(nextValue);
+    if (!ok) {
+      doneRef.current = false;
+      setInvalid(true);
+      inputRef.current?.focus();
+      return false;
+    }
+    setDraft(nextValue);
+    setInvalid(false);
+    setEditing(false);
+    return true;
+  }
+
+  function chooseSuggestion(item: string) {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    finishWith(item);
+  }
+
   function commit(fromBlur: boolean) {
     if (doneRef.current) return;
     if (draft === value) {
@@ -63,66 +101,84 @@ export function InlineEditCell({
       return;
     }
     doneRef.current = true;
-    const ok = onSave(draft);
-    if (!ok) {
-      if (fromBlur) {
-        doneRef.current = false;
-        setInvalid(false);
-        setEditing(false);
-      } else {
-        doneRef.current = false;
-        setInvalid(true);
-        inputRef.current?.focus();
-      }
-      return;
+    const ok = finishWith(draft);
+    if (!ok && fromBlur) {
+      doneRef.current = false;
+      setInvalid(false);
+      setEditing(false);
     }
-    setInvalid(false);
-    setEditing(false);
   }
 
   if (editing) {
     return (
-      <>
-        <Input
-          ref={inputRef}
-          type={type}
-          step={type === "number" ? "0.01" : undefined}
-          inputMode={inputMode ?? (type === "number" ? "decimal" : undefined)}
-          value={draft}
-          list={suggestions && suggestions.length > 0 ? listId : undefined}
-          aria-label={ariaLabel}
-          aria-invalid={invalid}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            setInvalid(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              commit(false);
-            } else if (e.key === "Escape") {
-              e.preventDefault();
-              cancel();
-            }
-          }}
-          onBlur={() => {
-            if (!doneRef.current) commit(true);
-          }}
-          className={cn(
-            "h-7 px-1.5 text-sm",
-            align === "right" && "text-right tabular-nums",
-            invalid && "border-destructive focus-visible:ring-destructive/20",
-            inputClassName
-          )}
-        />
-        {suggestions && suggestions.length > 0 ? (
-          <datalist id={listId}>
-            {suggestions.map((item) => (
-              <option key={item} value={item} />
+      <Popover open={showSuggestions} onOpenChange={() => undefined}>
+        <PopoverAnchor asChild>
+          <Input
+            ref={inputRef}
+            type={type}
+            step={type === "number" ? "0.01" : undefined}
+            inputMode={inputMode ?? (type === "number" ? "decimal" : undefined)}
+            value={draft}
+            aria-label={ariaLabel}
+            aria-invalid={invalid}
+            autoComplete="off"
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setInvalid(false);
+              doneRef.current = false;
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commit(false);
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                cancel();
+              }
+            }}
+            onBlur={() => {
+              if (!doneRef.current) commit(true);
+            }}
+            className={cn(
+              "h-7 px-1.5 text-sm",
+              align === "right" && "text-right tabular-nums",
+              invalid && "border-destructive focus-visible:ring-destructive/20",
+              inputClassName
+            )}
+          />
+        </PopoverAnchor>
+        <PopoverContent
+          align="start"
+          sideOffset={2}
+          className="w-64 max-w-[80vw] gap-0 p-1"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}
+        >
+          <div
+            role="listbox"
+            aria-label={`${ariaLabel} sugerencias`}
+            className="max-h-48 overflow-y-auto"
+          >
+            {matchingSuggestions.map((item) => (
+              <button
+                key={item}
+                type="button"
+                role="option"
+                aria-selected={item === draft}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => chooseSuggestion(item)}
+                className={cn(
+                  "hover:bg-muted focus-visible:bg-muted text-popover-foreground flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm outline-none",
+                  item === draft && "bg-muted"
+                )}
+              >
+                {item}
+              </button>
             ))}
-          </datalist>
-        ) : null}
-      </>
+          </div>
+        </PopoverContent>
+      </Popover>
     );
   }
 

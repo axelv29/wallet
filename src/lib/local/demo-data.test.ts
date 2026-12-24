@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { localWalletDataSchema } from "./schema";
-import { addDemoData, hasDemoData } from "./demo-data";
-import { createDefaultData } from "./types";
+import {
+  addDemoData,
+  hasDemoData,
+  createDemoWalletData,
+  stripDemoData,
+} from "./demo-data";
+import { createDefaultData, newAccount } from "./types";
 
 describe("demo data", () => {
   it("adds valid accounts, transactions and lists for a fresh wallet", () => {
@@ -52,5 +57,40 @@ describe("demo data", () => {
     expect(second.payees).toHaveLength(first.payees.length);
     expect(second.tags).toHaveLength(first.tags.length);
     expect(second.accountTypes).toHaveLength(first.accountTypes.length);
+  });
+});
+
+describe("demo sandbox helpers", () => {
+  it("creates a standalone demo wallet without touching real data", () => {
+    const demo = createDemoWalletData("2026-12-23");
+    expect(localWalletDataSchema.safeParse(demo).success).toBe(true);
+    expect(hasDemoData(demo)).toBe(true);
+    expect(demo.transactions.length).toBeGreaterThan(30);
+  });
+
+  it("strips demo records while preserving real accounts and transactions", () => {
+    const real = createDefaultData();
+    const account = newAccount({
+      name: "Real",
+      type: "debit",
+      currency: "UYU",
+      balanceMinor: 1000,
+      excluded: false,
+      archivedAt: null,
+      cardClosingDay: null,
+      cardDueDay: null,
+    });
+    real.accounts.push(account);
+    const mixed = addDemoData(real, "2026-12-23");
+    const cleaned = stripDemoData(mixed);
+    expect(cleaned.accounts.map((a) => a.name)).toEqual(["Real"]);
+    expect(cleaned.transactions).toHaveLength(0);
+    expect(cleaned.tags.map((t) => t.name)).toEqual([
+      "Pago de tarjeta",
+      "Oculto",
+    ]);
+    expect(cleaned.accountTypes).toHaveLength(0);
+    expect(cleaned.settings.rates.USD).toBe(40);
+    expect(stripDemoData(real)).toBe(real);
   });
 });

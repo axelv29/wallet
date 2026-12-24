@@ -13,15 +13,17 @@ import {
 import { toast } from "sonner";
 
 import { defaultRepository, type LocalWalletRepository } from "./repository";
-import { addDemoData } from "./demo-data";
+import { createDemoWalletData, stripDemoData } from "./demo-data";
 import { createDefaultData, type LocalWalletData } from "./types";
-
-const DEV_DEMO_FLAG = "mango:dev-demo-seeded";
 
 interface WalletContextValue {
   data: LocalWalletData;
   ready: boolean;
   error: string | null;
+  /** Sandbox en memoria: los cambios no se escriben en IndexedDB. */
+  demoMode: boolean;
+  enterDemoMode: () => void;
+  exitDemoMode: () => void;
   update: (recipe: (current: LocalWalletData) => LocalWalletData) => void;
   replace: (next: LocalWalletData) => Promise<void>;
   reset: () => Promise<void>;
@@ -40,7 +42,10 @@ export function WalletProvider({
   const [data, setData] = useState<LocalWalletData>(() => createDefaultData());
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
   const dataRef = useRef<LocalWalletData>(data);
+  const realDataRef = useRef<LocalWalletData | null>(null);
+  const demoModeRef = useRef(false);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
 
   const enqueueSave = useCallback(
@@ -66,27 +71,20 @@ export function WalletProvider({
       .load()
       .then(async (loaded) => {
         if (!active) return;
-        let initial = loaded ?? createDefaultData();
-        if (!loaded) {
-          await repository.save(initial);
-        }
-        const canAutoSeed =
-          process.env.NODE_ENV === "development" &&
-          initial.accounts.length === 0 &&
-          initial.transactions.length === 0 &&
-          typeof window !== "undefined" &&
-          window.localStorage.getItem(DEV_DEMO_FLAG) !== "1";
-        if (canAutoSeed) {
-          initial = addDemoData(initial);
-          try {
-            window.localStorage.setItem(DEV_DEMO_FLAG, "1");
-          } catch {
-            // Si el navegador bloquea localStorage, el seed sigue siendo válido.
+        let restored = loaded;
+        if (restored) {
+          const cleaned = stripDemoData(restored);
+          if (cleaned !== restored) {
+            restored = cleaned;
+            await repository.save(cleaned);
           }
-          await repository.save(initial);
+        } else {
+          restored = createDefaultData();
+          await repository.save(restored);
         }
-        dataRef.current = initial;
-        setData(initial);
+        realDataRef.current = restored;
+        dataRef.current = restored;
+        setData(restored);
         setReady(true);
       })
       .catch((err: unknown) => {
@@ -103,11 +101,32 @@ export function WalletProvider({
     };
   }, [repository]);
 
+  const enterDemoMode = useCallback(() => {
+    if (demoModeRef.current) return;
+    demoModeRef.current = true;
+    setDemoMode(true);
+    const demo = createDemoWalletData();
+    dataRef.current = demo;
+    setData(demo);
+    setError(null);
+  }, []);
+
+  const exitDemoMode = useCallback(() => {
+    if (!demoModeRef.current) return;
+    demoModeRef.current = false;
+    setDemoMode(false);
+    const real = realDataRef.current ?? createDefaultData();
+    dataRef.current = real;
+    setData(real);
+    setError(null);
+  }, []);
+
   const update = useCallback(
     (recipe: (current: LocalWalletData) => LocalWalletData) => {
       const next = recipe(dataRef.current);
       dataRef.current = next;
       setData(next);
+      if (demoModeRef.current) return;
       enqueueSave(next);
     },
     [enqueueSave]
@@ -118,23 +137,55 @@ export function WalletProvider({
       dataRef.current = next;
       setData(next);
       setError(null);
+      if (demoModeRef.current) return;
+      realDataRef.current = next;
       await repository.save(next);
     },
     [repository]
   );
 
   const reset = useCallback(async () => {
+    if (demoModeRef.current) {
+      const demo = createDemoWalletData();
+      dataRef.current = demo;
+      setData(demo);
+      setError(null);
+      return;
+    }
     const initial = createDefaultData();
     await repository.clear();
     dataRef.current = initial;
+    realDataRef.current = initial;
     setData(initial);
     setError(null);
     await repository.save(initial);
   }, [repository]);
 
   const value = useMemo<WalletContextValue>(
-    () => ({ data, ready, error, update, replace, reset, repository }),
-    [data, ready, error, update, replace, reset, repository]
+    () => ({
+      data,
+      ready,
+      error,
+      demoMode,
+      enterDemoMode,
+      exitDemoMode,
+      update,
+      replace,
+      reset,
+      repository,
+    }),
+    [
+      data,
+      ready,
+      error,
+      demoMode,
+      enterDemoMode,
+      exitDemoMode,
+      update,
+      replace,
+      reset,
+      repository,
+    ]
   );
 
   return (

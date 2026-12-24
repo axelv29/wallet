@@ -2,6 +2,7 @@ import { TAG_COLOR } from "@/lib/design/palette";
 import { addMonths } from "./credit-card";
 import { addMonthsToIsoDate } from "./transactions-ops";
 import {
+  createDefaultData,
   newAccount,
   newTransaction,
   type LocalAccount,
@@ -12,6 +13,12 @@ import {
 } from "./types";
 
 export const DEMO_RATE_USD = 40;
+
+const DEMO_ID_PATTERN = /^00000000-0000-4000-8000-\d{12}$/;
+
+function isDemoId(id: string): boolean {
+  return DEMO_ID_PATTERN.test(id);
+}
 
 function demoId(sequence: number): string {
   return `00000000-0000-4000-8000-${String(sequence).padStart(12, "0")}`;
@@ -498,6 +505,51 @@ export function hasDemoData(data: LocalWalletData): boolean {
   return data.accounts.some(
     (account) => account.id === DEMO_ACCOUNT_IDS.salary
   );
+}
+
+export function createDemoWalletData(
+  today: string = new Date().toISOString().slice(0, 10)
+): LocalWalletData {
+  return addDemoData(createDefaultData(), today);
+}
+
+/**
+ * Quita elementos con IDs determinísticos de la demo (por ejemplo si una
+ * versión anterior los persistió en IndexedDB). Los datos propios del usuario
+ * se conservan intactos.
+ */
+export function stripDemoData(data: LocalWalletData): LocalWalletData {
+  const demoAccountIds = new Set(
+    data.accounts.filter((account) => isDemoId(account.id)).map((a) => a.id)
+  );
+  const hasDemo =
+    demoAccountIds.size > 0 ||
+    data.transactions.some((tx) => isDemoId(tx.id)) ||
+    data.tags.some((tag) => isDemoId(tag.id)) ||
+    data.payees.some((payee) => isDemoId(payee.id)) ||
+    data.accountTypes.some((type) => isDemoId(type.id)) ||
+    data.coveragePayments.some((payment) => isDemoId(payment.id));
+  if (!hasDemo) return data;
+
+  return {
+    ...data,
+    accounts: data.accounts.filter((account) => !isDemoId(account.id)),
+    transactions: data.transactions.filter(
+      (tx) =>
+        !isDemoId(tx.id) &&
+        !demoAccountIds.has(tx.accountId) &&
+        !isDemoId(tx.splitParentId ?? "")
+    ),
+    tags: data.tags.filter((tag) => !isDemoId(tag.id)),
+    payees: data.payees.filter((payee) => !isDemoId(payee.id)),
+    accountTypes: data.accountTypes.filter((type) => !isDemoId(type.id)),
+    coveragePayments: data.coveragePayments.filter(
+      (payment) =>
+        !isDemoId(payment.id) &&
+        !demoAccountIds.has(payment.accountId) &&
+        !isDemoId(payment.sourceAccountId ?? "")
+    ),
+  };
 }
 
 /**

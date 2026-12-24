@@ -2,12 +2,14 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { MenuIcon, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { MenuIcon, Plus, Sparkles, Undo2 } from "lucide-react";
 
 import { useShell } from "@/components/layout/shell-provider";
 import { SidebarContent } from "@/components/layout/sidebar-content";
 import { brand } from "@/config/brand";
 import { Button } from "@/components/ui/button";
+import { useWallet } from "@/lib/local/wallet-provider";
 import {
   Sheet,
   SheetContent,
@@ -19,7 +21,9 @@ import { cn } from "cn";
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const router = useRouter();
   const { openQuickTransaction } = useShell();
+  const { demoMode, exitDemoMode } = useWallet();
 
   return (
     <div className="bg-background flex min-h-dvh">
@@ -68,6 +72,29 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="min-w-0 flex-1 pt-14 pb-16 md:pt-0 md:pb-0">
+        {demoMode ? (
+          <div className="bg-warning-soft border-b px-4 py-2 md:sticky md:top-0 md:z-30">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-2 text-xs sm:text-sm">
+                <Sparkles className="text-warning size-4 shrink-0" />
+                <span>
+                  <strong>Cuenta de ejemplo:</strong> podés editar todo, pero
+                  los cambios no se guardan y se descartan al salir.
+                </span>
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  exitDemoMode();
+                  router.push("/");
+                }}
+              >
+                <Undo2 className="size-3.5" /> Volver a mis cuentas
+              </Button>
+            </div>
+          </div>
+        ) : null}
         {children}
       </main>
 

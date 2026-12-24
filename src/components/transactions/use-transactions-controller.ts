@@ -77,6 +77,26 @@ export function useTransactionsController(
   const [showFilters, setShowFilters] = useState(() =>
     shouldShowFiltersInitially(effectiveInitial)
   );
+  const initialSignature = JSON.stringify(initialFilters ?? {});
+  const [syncedInitialSignature, setSyncedInitialSignature] =
+    useState(initialSignature);
+  if (syncedInitialSignature !== initialSignature) {
+    setSyncedInitialSignature(initialSignature);
+    const nextInitial = hasExplicitPeriodFilter(initialFilters)
+      ? initialFilters
+      : {
+          ...initialFilters,
+          ...transactionPeriodPatch(period, todayMonth, today),
+        };
+    setFilters(
+      createTransactionViewFilters({
+        todayMonth,
+        showFuture: data.settings.viewPrefs.showFutureTxs !== false,
+        initial: nextInitial,
+      })
+    );
+    setShowFilters(shouldShowFiltersInitially(nextInitial));
+  }
   const [syncedPeriod, setSyncedPeriod] = useState(period);
   if (syncedPeriod !== period) {
     setSyncedPeriod(period);
