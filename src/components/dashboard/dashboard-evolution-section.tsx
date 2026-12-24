@@ -22,44 +22,42 @@ export function DashboardEvolutionSection({
   format: (minor: number) => string;
 }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <Card className="lg:col-span-2">
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-          <CardTitle>Evolución mensual</CardTitle>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="icon-sm"
-              aria-label="Mes anterior del gráfico"
-              onClick={() => onChartMonthChange(addMonths(chartMonth, -1))}
-            >
-              <ChevronLeftIcon />
-            </Button>
-            <span className="min-w-[110px] text-center text-xs font-medium">
-              {dashboard.monthlySeries[5]?.label ?? ""}
-            </span>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              aria-label="Mes siguiente del gráfico"
-              onClick={() => onChartMonthChange(addMonths(chartMonth, 1))}
-            >
-              <ChevronRightIcon />
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
+    <Card>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <CardTitle>Evolución mensual</CardTitle>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Mes anterior del gráfico"
+            onClick={() => onChartMonthChange(addMonths(chartMonth, -1))}
+          >
+            <ChevronLeftIcon />
+          </Button>
+          <span className="text-muted-foreground min-w-[110px] text-center text-xs font-medium">
+            {dashboard.monthlySeries[5]?.label ?? ""}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Mes siguiente del gráfico"
+            onClick={() => onChartMonthChange(addMonths(chartMonth, 1))}
+          >
+            <ChevronRightIcon />
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="grid gap-0 p-0 lg:grid-cols-[minmax(0,1fr)_240px]">
+        <div className="p-4 md:p-5">
           <DashboardLineChart
             points={dashboard.monthlySeries}
             format={format}
           />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Ahorro del período</CardTitle>
-        </CardHeader>
-        <CardContent>
+        </div>
+        <div className="border-t p-4 md:p-5 lg:border-t-0 lg:border-l">
+          <p className="text-muted-foreground mb-3 text-[10px] font-medium tracking-[0.08em] uppercase">
+            Ahorro del período
+          </p>
           <SavingsRing
             incomeMinor={dashboard.totals.incomeMinor}
             expenseMinor={dashboard.totals.expenseMinor}
@@ -67,8 +65,8 @@ export function DashboardEvolutionSection({
             savingsPct={dashboard.savingsPct}
             format={format}
           />
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

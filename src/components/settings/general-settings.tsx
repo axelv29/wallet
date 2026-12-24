@@ -3,13 +3,6 @@
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +16,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { supportedCurrencies, type SupportedCurrency } from "@/config/brand";
 import { useWallet } from "@/lib/local/wallet-provider";
+import { SettingsSection } from "./settings-section";
 
 const VIEW_PREFS: { key: string; label: string; hint?: string }[] = [
   { key: "showAccountBalances", label: "Mostrar saldos por cuenta" },
@@ -77,25 +71,27 @@ export function GeneralSettings() {
   }
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Moneda y formato</CardTitle>
-          <CardDescription>
+    <div className="divide-border divide-y">
+      <SettingsSection
+        title="Moneda y formato"
+        description="Cómo se muestran los montos."
+        hint={
+          <>
             Los montos se guardan siempre en unidades menores enteras
-            (centésimos).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Moneda principal</Label>
+            (centésimos), sin decimales flotantes.
+          </>
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="setting-currency">Moneda principal</Label>
             <Select
               value={settings.currency}
               onValueChange={(value) =>
                 patchSettings({ currency: value as SupportedCurrency })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger id="setting-currency">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -107,8 +103,8 @@ export function GeneralSettings() {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
-            <Label>Estilo de monto</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="setting-amount-style">Estilo de monto</Label>
             <Select
               value={settings.amountStyle}
               onValueChange={(value) =>
@@ -117,7 +113,7 @@ export function GeneralSettings() {
                 })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger id="setting-amount-style">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -127,15 +123,15 @@ export function GeneralSettings() {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
-            <Label>Decimales</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="setting-decimals">Decimales</Label>
             <Select
               value={String(settings.decimals)}
               onValueChange={(value) =>
                 patchSettings({ decimals: Number(value) as 0 | 2 })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger id="setting-decimals">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -144,8 +140,10 @@ export function GeneralSettings() {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-center justify-between rounded-md border px-3 py-2">
-            <Label htmlFor="show-symbol">Mostrar símbolo de moneda</Label>
+          <div className="flex items-center justify-between gap-3 sm:pt-6">
+            <Label htmlFor="show-symbol" className="text-[13px] font-normal">
+              Mostrar símbolo
+            </Label>
             <Switch
               id="show-symbol"
               checked={settings.showSymbol}
@@ -154,24 +152,26 @@ export function GeneralSettings() {
               }
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Tasas de cambio</CardTitle>
-          <CardDescription>
+      <SettingsSection
+        title="Tasas de cambio"
+        description="Conversión para totales multi-moneda."
+        hint={
+          <>
             Valor de 1 unidad de cada moneda en {settings.currency}. Se usan
             para totales multi-moneda; sin tasa, esos movimientos se omiten de
             los totales.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
+          </>
+        }
+      >
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {supportedCurrencies
             .filter((c) => c !== settings.currency)
             .map((currency) => (
-              <div key={currency} className="space-y-1">
-                <Label htmlFor={`rate-${currency}`}>
+              <div key={currency} className="space-y-1.5">
+                <Label htmlFor={`rate-${currency}`} className="text-[13px]">
                   1 {currency} = ? {settings.currency}
                 </Label>
                 <Input
@@ -183,22 +183,24 @@ export function GeneralSettings() {
                 />
               </div>
             ))}
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Categorías excluidas del balance</CardTitle>
-          <CardDescription>
+      <SettingsSection
+        title="Categorías excluidas del balance"
+        description="No cuentan como gasto ni ingreso real."
+        hint={
+          <>
             Transferencias, pagos y ajustes no cuentan como gasto ni ingreso
             real, salvo que lleven la etiqueta «Pago de tarjeta».
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-2 sm:grid-cols-2">
+          </>
+        }
+      >
+        <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((category) => (
             <label
               key={category.id}
-              className="flex items-center gap-2 text-sm"
+              className="flex items-center gap-2 text-[13px]"
             >
               <Checkbox
                 checked={settings.excludedBalanceCats.includes(category.name)}
@@ -209,23 +211,25 @@ export function GeneralSettings() {
               {category.name}
             </label>
           ))}
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Vista y columnas</CardTitle>
-          <CardDescription>
-            Personalizá qué se muestra en la tabla y el resumen.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
+      <SettingsSection
+        title="Vista y columnas"
+        description="Qué se muestra en la tabla y el resumen."
+      >
+        <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
           {VIEW_PREFS.map((pref) => (
             <div
               key={pref.key}
-              className="flex items-center justify-between rounded-md border px-3 py-2"
+              className="flex items-center justify-between gap-3 py-1.5"
             >
-              <Label htmlFor={`pref-${pref.key}`}>{pref.label}</Label>
+              <Label
+                htmlFor={`pref-${pref.key}`}
+                className="text-[13px] font-normal"
+              >
+                {pref.label}
+              </Label>
               <Switch
                 id={`pref-${pref.key}`}
                 checked={Boolean(settings.viewPrefs[pref.key])}
@@ -237,24 +241,24 @@ export function GeneralSettings() {
               />
             </div>
           ))}
-          <div className="flex items-end">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                patchSettings({
-                  viewPrefs: Object.fromEntries(
-                    VIEW_PREFS.map((p) => [p.key, true])
-                  ),
-                });
-                toast.success("Columnas restauradas.");
-              }}
-            >
-              Mostrar todas
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+        <div className="mt-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              patchSettings({
+                viewPrefs: Object.fromEntries(
+                  VIEW_PREFS.map((p) => [p.key, true])
+                ),
+              });
+              toast.success("Columnas restauradas.");
+            }}
+          >
+            Mostrar todas
+          </Button>
+        </div>
+      </SettingsSection>
     </div>
   );
 }

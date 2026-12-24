@@ -97,10 +97,10 @@ export function AccountsView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="Cuentas"
-        description="Saldos, tarjetas de crédito y ciclos de cierre."
+        description="Saldos, tarjetas y ciclos de cierre."
         actions={
           <Button
             onClick={() => {
@@ -114,7 +114,7 @@ export function AccountsView() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="bg-border/60 shadow-card grid gap-px overflow-hidden rounded-lg sm:grid-cols-2 lg:grid-cols-4">
         <SummaryCard
           label="Patrimonio neto"
           value={formatAmount(balances.netWorthMinor, data.settings)}
@@ -292,12 +292,14 @@ export function AccountsView() {
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <Card>
-      <CardContent className="space-y-1 py-4">
-        <p className="text-muted-foreground text-xs">{label}</p>
-        <p className="text-xl font-semibold tabular-nums">{value}</p>
-      </CardContent>
-    </Card>
+    <div className="bg-card px-4 py-3.5">
+      <p className="text-muted-foreground text-[10px] font-medium tracking-[0.08em] uppercase">
+        {label}
+      </p>
+      <p className="font-heading mt-1 text-lg font-semibold tabular-nums xl:text-xl">
+        {value}
+      </p>
+    </div>
   );
 }
 
@@ -326,11 +328,9 @@ function AccountGroup({
 }) {
   if (accounts.length === 0) return null;
   return (
-    <section className="space-y-3">
-      <h2 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">
-        {title}
-      </h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <section className="space-y-2.5">
+      <h2 className="font-heading px-0.5 text-[15px] font-semibold">{title}</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {accounts.map((account) => {
           const balance = balances[account.id] ?? 0;
           const card = isCreditCard(account);
@@ -338,17 +338,20 @@ function AccountGroup({
             (tx) => tx.accountId === account.id
           ).length;
           return (
-            <Card key={account.id}>
-              <CardHeader className="pb-2">
+            <Card
+              key={account.id}
+              className="hover:shadow-raised transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5"
+            >
+              <CardHeader className="pb-1">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 space-y-0.5">
-                    <CardTitle className="flex items-center gap-2 text-base">
+                    <CardTitle className="flex items-center gap-2">
                       {card ? (
-                        <CreditCard className="text-muted-foreground size-4" />
+                        <CreditCard className="text-subtle-foreground size-4 shrink-0" />
                       ) : null}
                       <span className="truncate">{account.name}</span>
                     </CardTitle>
-                    <CardDescription>
+                    <CardDescription className="text-[12px]">
                       {account.customType ??
                         TYPE_LABELS[account.type] ??
                         account.type}{" "}
@@ -360,18 +363,18 @@ function AccountGroup({
                   ) : null}
                 </div>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-3 pt-1">
                 <div>
                   <p
                     className={
                       balance < 0
-                        ? "text-destructive text-xl font-semibold tabular-nums"
-                        : "text-xl font-semibold tabular-nums"
+                        ? "text-destructive font-heading text-xl font-semibold tabular-nums"
+                        : "font-heading text-xl font-semibold tabular-nums"
                     }
                   >
                     {formatAmount(balance, settings, account.currency)}
                   </p>
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-muted-foreground mt-0.5 text-[11px]">
                     Inicial:{" "}
                     {formatAmount(
                       account.balanceMinor,
@@ -383,7 +386,7 @@ function AccountGroup({
                       : ""}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="border-border/70 flex flex-wrap items-center gap-1.5 border-t pt-2.5">
                   {card && onSchedule ? (
                     <Button
                       size="xs"

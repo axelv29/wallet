@@ -14,13 +14,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Dialog,
   DialogContent,
   DialogFooter,
@@ -38,6 +31,7 @@ import {
 } from "@/lib/local/backup";
 import { useWallet } from "@/lib/local/wallet-provider";
 import { isSupabaseConfigured } from "@/server/supabase/config";
+import { SettingsSection } from "./settings-section";
 
 export function AppearanceSettings() {
   const { theme, setTheme } = useTheme();
@@ -48,32 +42,26 @@ export function AppearanceSettings() {
   ];
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Apariencia</CardTitle>
-        <CardDescription>Tema visual de Mango.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-wrap gap-4">
-          {options.map((option) => (
-            <label
-              key={option.value}
-              className="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm"
-            >
-              <input
-                type="radio"
-                name="theme"
-                value={option.value}
-                checked={(theme ?? "system") === option.value}
-                onChange={() => setTheme(option.value)}
-                className="accent-primary"
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+    <SettingsSection title="Apariencia" description="Tema visual.">
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className="bg-card shadow-card hover:shadow-raised has-[:checked]:bg-accent has-[:checked]:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[13px] transition-[transform,box-shadow,background-color] hover:-translate-y-0.5"
+          >
+            <input
+              type="radio"
+              name="theme"
+              value={option.value}
+              checked={(theme ?? "system") === option.value}
+              onChange={() => setTheme(option.value)}
+              className="accent-primary"
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </SettingsSection>
   );
 }
 
@@ -114,17 +102,19 @@ export function SystemSettings() {
   }
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Respaldo (exportar / importar)</CardTitle>
-          <CardDescription>
+    <>
+      <SettingsSection
+        title="Respaldo"
+        description="Exportá o importá tus datos."
+        hint={
+          <>
             Exportá todo o un rango de fechas, o importá un backup de Wallet v1
             o Mango v2. Los datos se guardan en este navegador (IndexedDB) y
             podrán subirse a Supabase cuando se habilite la sincronización.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          </>
+        }
+      >
+        <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="backup-from">Desde (opcional)</Label>
@@ -169,7 +159,7 @@ export function SystemSettings() {
               <p className="text-destructive text-sm">{fileError}</p>
             )}
             {report && (
-              <div className="bg-muted/40 space-y-3 rounded-md border p-3">
+              <div className="bg-muted/40 space-y-3 rounded-lg p-3">
                 <p className="text-sm font-medium">Vista previa</p>
                 <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                   <Stat label="Cuentas" value={report.stats.accounts} />
@@ -228,32 +218,37 @@ export function SystemSettings() {
               </div>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            Datos locales
+      <SettingsSection
+        title="Datos locales"
+        description={
+          demoMode
+            ? "Sandbox en memoria: los cambios no se guardan."
+            : `${data.accounts.length} cuentas · ${data.transactions.length} movimientos.`
+        }
+        hint={
+          demoMode
+            ? "Estás probando la cuenta de ejemplo: podés crear, editar y borrar todo lo que quieras. Los cambios no se guardan y se descartan al volver a tus cuentas."
+            : isSupabaseConfigured()
+              ? "Supabase configurado (sincronización en etapa final)."
+              : "Modo local activo. Sincronización con Supabase prevista para una etapa final."
+        }
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted-foreground flex items-center gap-2 text-[13px]">
             {demoMode ? (
-              <span className="bg-warning-soft text-foreground ml-2 rounded px-1.5 py-0.5 text-[10px] font-medium">
+              <span className="bg-warning-soft text-foreground rounded px-1.5 py-0.5 text-[10px] font-medium">
                 Modo ejemplo
               </span>
-            ) : null}
-          </CardTitle>
-          <CardDescription>
-            {demoMode ? "Sandbox en memoria · " : ""}
-            {data.accounts.length} cuentas · {data.transactions.length}{" "}
-            movimientos.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-muted-foreground text-sm">
-            {demoMode
-              ? "Estás probando la cuenta de ejemplo: podés crear, editar y borrar todo lo que quieras. Los cambios no se guardan y se descartan al volver a tus cuentas."
-              : isSupabaseConfigured()
-                ? "Supabase configurado (sincronización en etapa final)."
-                : "Modo local activo. Sincronización con Supabase prevista para una etapa final."}
+            ) : (
+              <span>Modo local</span>
+            )}
+            <span>
+              {data.accounts.length} cuentas · {data.transactions.length}{" "}
+              movimientos
+            </span>
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {demoMode ? (
@@ -299,8 +294,8 @@ export function SystemSettings() {
               </>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
 
       <Dialog open={confirmReset} onOpenChange={setConfirmReset}>
         <DialogContent>
@@ -333,13 +328,13 @@ export function SystemSettings() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-card rounded-md border px-2 py-1">
+    <div className="bg-card shadow-card rounded-md px-2 py-1">
       <p className="text-base font-semibold tabular-nums">{value}</p>
       <p className="text-muted-foreground text-xs">{label}</p>
     </div>

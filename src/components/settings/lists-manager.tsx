@@ -6,13 +6,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Dialog,
   DialogContent,
   DialogFooter,
@@ -24,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DEFAULT_TAG_COLOR, TAG_COLOR_PRESETS } from "@/lib/design/palette";
 import { useWallet } from "@/lib/local/wallet-provider";
+import { SettingsSection } from "./settings-section";
 type EntityKind = "categories" | "tags" | "payees" | "accountTypes";
 
 interface Entity {
@@ -208,11 +202,11 @@ export function ListsManager() {
     }
 
     return (
-      <div className="divide-y rounded-md border">
+      <div className="divide-border bg-card shadow-card divide-y overflow-hidden rounded-lg">
         {items.map((entity) => (
           <div
             key={entity.id}
-            className="flex items-center justify-between gap-2 px-3 py-2"
+            className="hover:bg-muted/40 flex items-center justify-between gap-2 px-3.5 py-2 transition-colors"
           >
             <div className="flex min-w-0 items-center gap-2">
               {entity.kind === "tags" && (
@@ -221,7 +215,7 @@ export function ListsManager() {
                   style={{ backgroundColor: entity.color }}
                 />
               )}
-              <span className="truncate text-sm">{entity.name}</span>
+              <span className="truncate text-[13px]">{entity.name}</span>
             </div>
             <div className="flex shrink-0 gap-1">
               <Button
@@ -250,14 +244,11 @@ export function ListsManager() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Listas</CardTitle>
-        <CardDescription>
-          Categorías, etiquetas, beneficiarios y tipos de cuenta personalizados.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <div className="space-y-4">
+      <SettingsSection
+        title="Listas"
+        description="Categorías, etiquetas, beneficiarios y tipos de cuenta."
+      >
         <Tabs defaultValue="categories">
           <TabsList className="flex w-full flex-wrap">
             <TabsTrigger value="categories">
@@ -278,7 +269,7 @@ export function ListsManager() {
               <TabsContent key={kind} value={kind} className="space-y-3 pt-3">
                 <div className="flex justify-end">
                   <Button type="button" size="sm" onClick={() => openNew(kind)}>
-                    <Plus className="mr-1 size-4" /> Agregar
+                    <Plus className="mr-1 size-3.5" /> Agregar
                   </Button>
                 </div>
                 {renderRows(kind)}
@@ -286,7 +277,7 @@ export function ListsManager() {
             )
           )}
         </Tabs>
-      </CardContent>
+      </SettingsSection>
 
       <Dialog
         open={Boolean(editing)}
@@ -378,6 +369,6 @@ export function ListsManager() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </div>
   );
 }

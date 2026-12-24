@@ -1,9 +1,8 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatAmount } from "@/lib/local/adapters";
 import type { LocalAccount, LocalSettings } from "@/lib/local/types";
+import { cn } from "cn";
 
 export function DashboardAccountsSection({
   accounts,
@@ -21,14 +20,14 @@ export function DashboardAccountsSection({
   );
 
   return (
-    <div className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Cuentas</h2>
+    <div className="flex flex-col gap-2.5">
+      <h2 className="font-heading text-[15px] font-semibold">Cuentas</h2>
       {visibleAccounts.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-[13px]">
           No hay cuentas configuradas.
         </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="bg-border/60 shadow-card grid gap-px overflow-hidden rounded-lg sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visibleAccounts.map((account) => {
             const balance = accountBalances[account.id] ?? 0;
             return (
@@ -36,33 +35,29 @@ export function DashboardAccountsSection({
                 key={account.id}
                 type="button"
                 onClick={() => onOpenAccount(account.id)}
-                className="text-left"
+                className="bg-card hover:bg-secondary/40 group flex flex-col gap-1 px-4 py-3 text-left transition-colors"
               >
-                <Card className="hover:border-primary/50 h-full transition-colors">
-                  <CardHeader>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground text-[10px] font-medium tracking-wide uppercase">
-                        {account.type === "credit_card"
-                          ? "Tarjeta de crédito"
-                          : "Débito / Efectivo"}
-                      </span>
-                      <Badge variant="outline">{account.currency}</Badge>
-                    </div>
-                    <CardTitle className="text-base">{account.name}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-muted-foreground text-xs">Saldo</p>
-                    <p
-                      className={
-                        balance < 0
-                          ? "text-destructive text-xl font-semibold tabular-nums"
-                          : "text-xl font-semibold tabular-nums"
-                      }
-                    >
-                      {formatAmount(balance, settings, account.currency)}
-                    </p>
-                  </CardContent>
-                </Card>
+                <span className="flex items-center justify-between gap-2">
+                  <span className="truncate text-[13px] font-medium">
+                    {account.name}
+                  </span>
+                  <span className="text-subtle-foreground text-[10px] font-medium tracking-wide uppercase">
+                    {account.currency}
+                  </span>
+                </span>
+                <span className="text-muted-foreground text-[10px] tracking-[0.06em] uppercase">
+                  {account.type === "credit_card"
+                    ? "Tarjeta de crédito"
+                    : "Débito / Efectivo"}
+                </span>
+                <span
+                  className={cn(
+                    "font-heading mt-0.5 text-lg font-semibold tabular-nums",
+                    balance < 0 && "text-destructive"
+                  )}
+                >
+                  {formatAmount(balance, settings, account.currency)}
+                </span>
               </button>
             );
           })}

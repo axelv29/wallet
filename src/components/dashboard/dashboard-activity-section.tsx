@@ -4,7 +4,7 @@ import { ReceiptTextIcon } from "lucide-react";
 
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import type { LocalTransaction } from "@/lib/local/types";
 
 function TransactionList({
@@ -21,17 +21,19 @@ function TransactionList({
   onSelectTransaction: (tx: LocalTransaction) => void;
 }) {
   return (
-    <div className="divide-y">
+    <div className="divide-border divide-y">
       {items.map((tx) => (
         <button
           key={tx.id}
           type="button"
-          className="hover:bg-muted/50 flex w-full items-center justify-between gap-3 rounded-md px-1 py-2 text-left"
+          className="hover:bg-muted/40 flex w-full items-center justify-between gap-3 rounded-md px-1.5 py-2 text-left transition-colors"
           onClick={() => onSelectTransaction(tx)}
         >
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{tx.payee || "—"}</p>
-            <p className="text-muted-foreground truncate text-xs">
+            <p className="truncate text-[13px] font-medium">
+              {tx.payee || "—"}
+            </p>
+            <p className="text-muted-foreground truncate text-[11px]">
               {fmtDate(tx.date)} · {tx.categoryName}
               {tx.notes ? ` · ${tx.notes}` : ""}
             </p>
@@ -39,8 +41,8 @@ function TransactionList({
           <span
             className={
               negative
-                ? "text-destructive shrink-0 text-sm font-semibold tabular-nums"
-                : "text-success shrink-0 text-sm font-semibold tabular-nums"
+                ? "text-destructive shrink-0 text-[13px] font-semibold tabular-nums"
+                : "text-success shrink-0 text-[13px] font-semibold tabular-nums"
             }
           >
             {negative ? "-" : "+"}
@@ -74,12 +76,12 @@ export function DashboardActivitySection({
   const topList = topMode === "expense" ? topExpenses : topIncomes;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle>Actividad reciente</CardTitle>
-        </CardHeader>
-        <CardContent>
+    <Card className="gap-0 py-0">
+      <CardContent className="grid gap-0 p-0 lg:grid-cols-2">
+        <section className="p-4 md:p-5">
+          <h2 className="font-heading mb-3 text-[15px] font-semibold">
+            Actividad reciente
+          </h2>
           {recent.length === 0 ? (
             <EmptyState
               icon={ReceiptTextIcon}
@@ -95,21 +97,19 @@ export function DashboardActivitySection({
               onSelectTransaction={onSelectTransaction}
             />
           )}
-        </CardContent>
-      </Card>
+        </section>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle>
-            {topMode === "expense" ? "Mayores gastos" : "Mayores ingresos"}
-          </CardTitle>
-          <Button variant="outline" size="sm" onClick={onToggleTopMode}>
-            {topMode === "expense" ? "Ver ingresos" : "Ver gastos"}
-          </Button>
-        </CardHeader>
-        <CardContent>
+        <section className="border-t p-4 md:p-5 lg:border-t-0 lg:border-l">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="font-heading text-[15px] font-semibold">
+              {topMode === "expense" ? "Mayores gastos" : "Mayores ingresos"}
+            </h2>
+            <Button variant="ghost" size="xs" onClick={onToggleTopMode}>
+              {topMode === "expense" ? "Ver ingresos" : "Ver gastos"}
+            </Button>
+          </div>
           {topList.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-[13px]">
               Sin {topMode === "expense" ? "gastos" : "ingresos"} en este
               período.
             </p>
@@ -122,8 +122,8 @@ export function DashboardActivitySection({
               onSelectTransaction={onSelectTransaction}
             />
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </section>
+      </CardContent>
+    </Card>
   );
 }

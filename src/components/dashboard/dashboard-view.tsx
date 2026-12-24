@@ -114,11 +114,7 @@ export function DashboardView() {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-9 w-48" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-28 w-full" />
-          ))}
-        </div>
+        <Skeleton className="h-24 w-full" />
         <Skeleton className="h-72 w-full" />
       </div>
     );
@@ -130,10 +126,9 @@ export function DashboardView() {
       : "Dashboard";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title={pageTitle}
-        description={`Resumen de ${dashboard.period.label} en ${data.settings.currency}. Datos guardados localmente en este dispositivo.`}
         actions={
           <>
             <DropdownMenu>

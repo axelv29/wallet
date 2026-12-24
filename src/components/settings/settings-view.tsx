@@ -7,7 +7,7 @@ import { AppearanceSettings, SystemSettings } from "./system-settings";
 
 export function SettingsView() {
   return (
-    <Tabs defaultValue="general" className="space-y-6">
+    <Tabs defaultValue="general" className="gap-5">
       <TabsList className="flex w-full flex-wrap">
         <TabsTrigger value="general">General</TabsTrigger>
         <TabsTrigger value="lists">Listas</TabsTrigger>
