@@ -41,6 +41,8 @@ Los componentes consumen las utilidades que Tailwind deriva de estos tokens
 | `--secondary` / `--muted` | `#efeae2` / `#f0ebe3` | `#28231e` / `#25211c` | Superficie secundaria |
 | `--muted-foreground` | `#6e685f` | `#b3aa9e` | Texto secundario |
 | `--subtle-foreground` | `#a39c90` | `#7f766a` | Texto terciario / metadatos |
+| `--scrollbar-thumb` | `#cdc4b6` | `#4b4238` | Pulgar de scrollbar visible |
+| `--scrollbar-thumb-hover` | `#9d9486` | `#7e7468` | Pulgar de scrollbar al hover |
 | `--accent` | `#f7e8dc` | `#3a2617` | Selección/hover activo cálido |
 | `--accent-foreground` | `#8a4413` | `#f4b07a` | Texto/ícono activo mango |
 | `--destructive` | `#b54437` | `#e07a6e` | Negativo, errores |
@@ -80,6 +82,18 @@ Sombras (definidas con `--elevation-*` en `globals.css`):
 - **Jerarquía de texto:** títulos y montos en `text-foreground`; subtítulos,
   ayudas y metadatos en `text-muted-foreground`; datos poco relevantes en
   `text-subtle-foreground`. Evitar que todo compita con el mismo peso.
+- **Scrollbars:** minimalistas y ocultas por defecto en menús, cards, tablas,
+  diálogos y scroll de página. Pista transparente, sin flechas, pulgar fino
+  redondeado con tokens `--scrollbar-thumb` / `--scrollbar-thumb-hover`, oculto
+  hasta scrollear (se desvanece a los ~900ms de inactividad) o hasta hacer hover
+  en el borde derecho/inferior del contenedor (zona de 16px).
+  `ScrollbarVisibilityManager` (montado en `Providers`) escucha scroll y
+  pointermove de forma delegada en `document`, marca el contenedor con
+  `data-scrollbar-visible` y cubre también portales de Radix. El CSS vive en
+  `globals.css`; en Firefox usa `scrollbar-width: thin` + `scrollbar-color`
+  dentro de `@supports not selector(::-webkit-scrollbar)`. No agregar
+  scrollbars nativas sin tokenizar ni reemplazar por `ScrollArea` salvo motivo
+  funcional.
 - **Ingresos vs gastos:** montos positivos/ingresos en `text-success`; negativos
   o acciones destructivas en `text-destructive`; contexto neutro en
   `text-foreground`/`text-muted-foreground`.

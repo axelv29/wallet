@@ -121,6 +121,8 @@
   --surface-raised: #f1ece4;
   --surface-sunken: #ebe5db;
   --subtle-foreground: #a39c90;
+  --scrollbar-thumb: #cdc4b6;
+  --scrollbar-thumb-hover: #9d9486;
   --tag-a: #9d174d;
   --tag-a-bg: #fce7f3;
   --tag-b: #854d0e;
@@ -178,6 +180,8 @@
   --surface-raised: #25211c;
   --surface-sunken: #2c2721;
   --subtle-foreground: #7f766a;
+  --scrollbar-thumb: #4b4238;
+  --scrollbar-thumb-hover: #7e7468;
   --tag-a: #e9d5ff;
   --tag-a-bg: #3b0764;
   --tag-b: #fde68a;
@@ -205,5 +209,66 @@
   ::selection {
     background: var(--accent);
     color: var(--accent-foreground);
+  }
+
+  /*
+   * Scrollbars minimalistas: pista transparente, pulgar fino redondeado y
+   * oculto por defecto. El gestor `ScrollbarVisibilityManager` marca los
+   * contenedores con `data-scrollbar-visible` al scrollear o al hacer hover
+   * sobre su borde.
+   */
+  @supports selector(::-webkit-scrollbar) {
+    *::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    *::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background-color: transparent;
+      border: 2px solid transparent;
+      border-radius: 9999px;
+      background-clip: content-box;
+      transition: background-color 160ms ease;
+    }
+
+    *[data-scrollbar-visible]::-webkit-scrollbar-thumb {
+      background-color: var(--scrollbar-thumb);
+    }
+
+    *[data-scrollbar-visible]::-webkit-scrollbar-thumb:hover {
+      background-color: var(--scrollbar-thumb-hover);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *::-webkit-scrollbar-thumb {
+        transition: none;
+      }
+    }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: transparent transparent;
+    }
+
+    *[data-scrollbar-visible] {
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+
+    *[data-scrollbar-visible]:hover {
+      scrollbar-color: var(--scrollbar-thumb-hover) transparent;
+    }
   }
 }
