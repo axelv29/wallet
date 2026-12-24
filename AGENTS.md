@@ -60,9 +60,9 @@ Usar **pnpm** (disponible vía `corepack pnpm ...` si el shim no está activo):
 - **R2 (hecho):** `transactions-view` y `dashboard-view` partidos en subcomponentes + `use-transactions-controller`; filtros, orden, totales, selección y bulk en helpers puros testeados (`transaction-filters.ts`, `transaction-bulk.ts`, `formatDeltaText`).
 - **R3 (hecho):** shell fiel v1 mejorado (sidebar colapsable con patrimonio neto, período compartido y quick-add por grupo; drawer mobile + barra superior + FAB; `ShellProvider`).
 - **R4 (hecho):** tabla de movimientos: filtros por columna con operadores, edición inline accesible con sugerencias en Popover tokenizado, agrupación por período, selección de grupo, transferencias y **cuenta de ejemplo aislada en memoria** (no persiste cambios; al salir restaura los datos reales) (`a0d6680`, `eab8666` + fixes).
-- **R5:** dashboard/cuentas/ajustes con la nueva identidad y paridad funcional.
-- **R6:** import CSV/XLS determinista con mapeo, preview y dedupe; sin IA/Gemini.
-- **R7:** QA visual desktop/mobile, tests y cierre.
+- **R5 (hecho):** dashboard/cuentas/ajustes con identidad y paridad funcional revisados; acciones de `PageHeader` con wrap mobile; botón de cuenta de ejemplo solo en Ajustes → Datos y respaldo (no en sidebar).
+- **R6 (hecho):** importación determinista CSV/TSV/XLS/XLSX (`import-statement.ts` + `xlsx-reader.ts`): auto-mapeo de columnas, mapeo manual, formatos de fecha/número, vista previa, dedupe por hash, alta de categorías/etiquetas/beneficiarios y diálogo desde Movimientos; sin IA/Gemini (`a67c234`).
+- **R7 (hecho):** QA desktop y mobile, pruebas de importación CSV y XLSX en navegador, `lint`, `typecheck`, `test` (105/105 en 20 archivos) y `build` OK; rediseño R1–R7 cerrado.
 - **Descartes v1 aceptados:** import Gemini/API key en cliente; fallback silencioso de cotizaciones; tags mágicos por string; cobro de préstamo por heurística de nota; generador de paleta custom; sidebar hover/pin; borrado granular por tipo/rango (solo borrar todo con confirmación); drag tag a basura; cuentas creadas con lógica duplicada.
 - **Decisiones:** mantener nombre Mango (`src/config/brand.ts`); Supabase/Auth/sync real queda para T2.5 (paso casi final), no adelantar. Regla de tamaño: componentes de dominio >~400 líneas se dividen.
 

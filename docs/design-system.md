@@ -120,6 +120,7 @@ hex al actualizar primitivos.
   se descartan los cambios y se restauran los datos reales; al cargar se limpia
   cualquier registro demo persistido por versiones previas (`stripDemoData`).
   No autoseedear datos demo en el almacenamiento real.
+- **Importación CSV/XLS:** `ImportStatementDialog` en Movimientos: archivo CSV/TSV/XLS/XLSX → mapeo de columnas con `Select` shadcn → vista previa (fechas ISO, montos formateados, tags/cuotas/notas) → confirmación con dedupe por hash. Usa tokens (`bg-muted/40`, `border`, `text-warning`) y no depende de IA.
 - **Edición inline:** las sugerencias de beneficiario/categoría usan
   `Popover`/`PopoverContent` tokenizados (`bg-popover`, `shadow-pop`,
   `ring-border`), nunca `<datalist>` nativo ni estilos del sistema.
