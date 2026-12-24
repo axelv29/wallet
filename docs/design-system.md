@@ -110,6 +110,13 @@ hex al actualizar primitivos.
   ordenamiento accesibles, filas densas, `tabular-nums` en montos, selección por
   checkbox, acciones en `DropdownMenu`, estados vacíos con `EmptyState`.
   En mobile se renderiza una lista de cards/items, no la tabla.
+  La edición inline usa `InlineEditCell` (doble clic o Enter/F2; Enter guarda,
+  Escape cancela, blur guarda) y los filtros por columna viven en
+  `TransactionsColumnFilters` con operadores según tipo de dato. La agrupación
+  por período usa filas de encabezado con checkbox de grupo y total.
+- **Demo data:** `src/lib/local/demo-data.ts` genera cuentas/movimientos de
+  ejemplo idempotentes; en desarrollo se auto-carga una vez si el wallet está
+  vacío y también está disponible desde Ajustes → Datos y respaldo.
 - **Filtros:** barra consistente (`Input` búsqueda + `Select`/`Popover` +
   chips removibles) y panel de filtros colapsable; en mobile hoja o panel
   desplegable.
