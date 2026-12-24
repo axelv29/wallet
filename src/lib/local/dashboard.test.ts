@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   computeDashboard,
+  formatDeltaText,
   getCalendarInsights,
   getCategoryBreakdown,
   getMonthlySeries,
@@ -227,5 +228,18 @@ describe("dashboard helpers", () => {
     expect(cal.daysWithExpense).toBe(3);
     expect(cal.weekdayAvgs).toHaveLength(7);
     expect(cal.todaySpendMinor).toBe(1000);
+  });
+
+  it("formats period deltas and skips missing baselines", () => {
+    expect(formatDeltaText(120, 100, "mes anterior")).toBe(
+      "+20% vs mes anterior"
+    );
+    expect(formatDeltaText(80, 100, "mes anterior")).toBe(
+      "-20% vs mes anterior"
+    );
+    expect(formatDeltaText(100, 100, "mes anterior")).toBe(
+      "+0% vs mes anterior"
+    );
+    expect(formatDeltaText(100, 0, "mes anterior")).toBeUndefined();
   });
 });

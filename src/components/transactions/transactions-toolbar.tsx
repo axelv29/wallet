@@ -1,0 +1,97 @@
+"use client";
+
+import { Columns3, Search, SlidersHorizontal } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+
+const COLUMN_LABELS: Record<string, string> = {
+  showColDate: "Fecha",
+  showColAccount: "Cuenta",
+  showColPayee: "Beneficiario",
+  showColCategory: "Categoría",
+  showColInstallment: "Cuota",
+  showColNotes: "Notas",
+  showColTags: "Etiquetas",
+  showColAmount: "Monto",
+};
+
+export function TransactionsToolbar({
+  search,
+  onSearchChange,
+  showFilters,
+  onToggleFilters,
+  filterCount,
+  columns,
+  onToggleColumn,
+  rowCount,
+}: {
+  search: string;
+  onSearchChange: (value: string) => void;
+  showFilters: boolean;
+  onToggleFilters: () => void;
+  filterCount: number;
+  columns: Record<string, boolean>;
+  onToggleColumn: (key: string, checked: boolean) => void;
+  rowCount: number;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative min-w-44 flex-1">
+        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+        <Input
+          value={search}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder="Buscar beneficiario, nota, etiqueta..."
+          className="pl-8"
+          aria-label="Buscar movimientos"
+        />
+      </div>
+      <Button
+        variant={showFilters ? "secondary" : "outline"}
+        onClick={onToggleFilters}
+      >
+        <SlidersHorizontal className="size-4" /> Filtros
+        {filterCount > 0 ? (
+          <Badge variant="default" className="ml-1">
+            {filterCount}
+          </Badge>
+        ) : null}
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline">
+            <Columns3 className="size-4" /> Columnas
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel>Columnas visibles</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {Object.entries(COLUMN_LABELS).map(([key, label]) => (
+            <DropdownMenuCheckboxItem
+              key={key}
+              checked={columns[key] !== false}
+              onCheckedChange={(checked) =>
+                onToggleColumn(key, Boolean(checked))
+              }
+            >
+              {label}
+            </DropdownMenuCheckboxItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Badge variant="secondary" className="tabular-nums">
+        {rowCount}
+      </Badge>
+    </div>
+  );
+}

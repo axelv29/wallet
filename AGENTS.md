@@ -57,7 +57,7 @@ Usar **pnpm** (disponible vía `corepack pnpm ...` si el shim no está activo):
 
 ## Plan de rediseño vigente (R1–R7)
 - **R1 (hecho):** identidad/design tokens v1, DM Sans, auditoría y limpieza de tokens, `docs/design-system.md` y auditoría de estructura en `planning/STRUCTURE_AUDIT.md`.
-- **R2:** refactor de componentes gigantes (`transactions-view`, `dashboard-view`, `transaction-form-dialog`, `credit-card-schedule-dialog`, etc.) en subcomponentes + helpers puros testeados en `src/lib/local`.
+- **R2 (hecho):** `transactions-view` y `dashboard-view` partidos en subcomponentes + `use-transactions-controller`; filtros, orden, totales, selección y bulk en helpers puros testeados (`transaction-filters.ts`, `transaction-bulk.ts`, `formatDeltaText`).
 - **R3:** shell fiel v1 mejorado (sidebar con patrimonio neto, período y quick-add por grupo; mobile drawer + FAB).
 - **R4:** tabla de movimientos con paridad v1 (ledger denso, filtros por columna, sort, edición inline limpia con componentes accesibles, bulk, TC/cuotas/splits/transferencias, cards en mobile).
 - **R5:** dashboard/cuentas/ajustes con la nueva identidad y paridad funcional.

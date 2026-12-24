@@ -1,0 +1,333 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+
+import type { TransactionRowHandlers } from "./transaction-row-menu";
+import type { TransactionFormDefaults } from "./transaction-form-dialog";
+import {
+  computeWalletBalances,
+  formatAmount,
+  getAccountCurrency,
+} from "@/lib/local/adapters";
+import { currentMonth } from "@/lib/local/credit-card";
+import {
+  addTagToSelection,
+  allSelectionExcluded,
+  applyCategoryToSelection,
+  ensureTag,
+  nextSelectAll,
+  removeSelectedIds,
+  toggleExcludedForSelection,
+  toggleSelectedId,
+} from "@/lib/local/transaction-bulk";
+import {
+  DEFAULT_TRANSACTION_SORT,
+  countActiveFilters,
+  createResetTransactionFilters,
+  createTransactionViewFilters,
+  filterAndSortTransactions,
+  nextTransactionSort,
+  shouldShowFiltersInitially,
+  type TransactionInitialFilters,
+  type TransactionViewFilters,
+} from "@/lib/local/transaction-filters";
+import {
+  deleteTransactionWithDependents,
+  settleReceivable,
+} from "@/lib/local/transactions-ops";
+import type { LocalTransaction, LocalWalletData } from "@/lib/local/types";
+import { useWallet } from "@/lib/local/wallet-provider";
+
+export function useTransactionsController(
+  initialFilters?: TransactionInitialFilters
+) {
+  const { data, update } = useWallet();
+  const todayMonth = currentMonth();
+  const [filters, setFilters] = useState<TransactionViewFilters>(() =>
+    createTransactionViewFilters({
+      todayMonth,
+      showFuture: data.settings.viewPrefs.showFutureTxs !== false,
+      initial: initialFilters,
+    })
+  );
+  const [showFilters, setShowFilters] = useState(() =>
+    shouldShowFiltersInitially(initialFilters)
+  );
+  const [sort, setSort] = useState(DEFAULT_TRANSACTION_SORT);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [expandedSplits, setExpandedSplits] = useState<string[]>([]);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingTx, setEditingTx] = useState<LocalTransaction | null>(null);
+  const [formDefaults, setFormDefaults] = useState<
+    TransactionFormDefaults | undefined
+  >();
+  const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[] | null>(
+    null
+  );
+  const [bulkCategoryOpen, setBulkCategoryOpen] = useState(false);
+  const [bulkTagOpen, setBulkTagOpen] = useState(false);
+  const [bulkCategory, setBulkCategory] = useState("Sin asignar");
+  const [bulkTag, setBulkTag] = useState("");
+  const [splitsTx, setSplitsTx] = useState<LocalTransaction | null>(null);
+  const [installmentsTx, setInstallmentsTx] = useState<LocalTransaction | null>(
+    null
+  );
+
+  const balances = useMemo(() => computeWalletBalances(data), [data]);
+  const result = useMemo(
+    () => filterAndSortTransactions(data, filters, sort),
+    [data, filters, sort]
+  );
+  const accountsById = useMemo(
+    () => new Map(data.accounts.map((a) => [a.id, a])),
+    [data.accounts]
+  );
+  const tagColors = useMemo(
+    () => new Map(data.tags.map((t) => [t.name, t.color])),
+    [data.tags]
+  );
+  const columns = data.settings.viewPrefs;
+  const filterCount = countActiveFilters(filters, todayMonth);
+  const allVisibleSelected =
+    result.rows.length > 0 &&
+    result.rows.every((tx) => selected.includes(tx.id));
+
+  function patchFilters(patch: Partial<TransactionViewFilters>) {
+    setFilters((current) => ({ ...current, ...patch }));
+  }
+
+  function resetFilters() {
+    setFilters(
+      createResetTransactionFilters(
+        todayMonth,
+        data.settings.viewPrefs.showFutureTxs !== false
+      )
+    );
+  }
+
+  function toggleColumn(key: string, checked: boolean) {
+    update((current: LocalWalletData) => ({
+      ...current,
+      settings: {
+        ...current.settings,
+        viewPrefs: {
+          ...current.settings.viewPrefs,
+          [key]: checked,
+        },
+      },
+    }));
+  }
+
+  function updateShowFuture(value: boolean) {
+    patchFilters({ showFuture: value });
+    update((current: LocalWalletData) => ({
+      ...current,
+      settings: {
+        ...current.settings,
+        viewPrefs: {
+          ...current.settings.viewPrefs,
+          showFutureTxs: value,
+        },
+      },
+    }));
+  }
+
+  function toggleSort(column: Parameters<typeof nextTransactionSort>[1]) {
+    setSort((current) => nextTransactionSort(current, column));
+  }
+
+  function openCreate(defaults?: TransactionFormDefaults) {
+    setEditingTx(null);
+    setFormDefaults(defaults);
+    setFormOpen(true);
+  }
+
+  function openEdit(tx: LocalTransaction) {
+    setEditingTx(tx);
+    setFormDefaults(undefined);
+    setFormOpen(true);
+  }
+
+  function duplicate(tx: LocalTransaction) {
+    openCreate({
+      date: tx.date,
+      accountId: tx.accountId,
+      amountMinor: tx.amountMinor,
+      payee: tx.payee,
+      categoryName: tx.categoryName,
+    });
+  }
+
+  function toggleSelected(id: string) {
+    setSelected((current) => toggleSelectedId(current, id));
+  }
+
+  function toggleSelectAll() {
+    setSelected((current) =>
+      nextSelectAll(
+        current,
+        result.rows.map((tx) => tx.id)
+      )
+    );
+  }
+
+  function toggleSplit(id: string) {
+    setExpandedSplits((current) => toggleSelectedId(current, id));
+  }
+
+  function confirmDelete() {
+    const ids = confirmDeleteIds ?? [];
+    if (ids.length === 0) return;
+    update((current: LocalWalletData) => ({
+      ...current,
+      transactions: ids.reduce(
+        (txs, id) => deleteTransactionWithDependents(txs, id),
+        current.transactions
+      ),
+    }));
+    setSelected((current) => removeSelectedIds(current, ids));
+    setConfirmDeleteIds(null);
+    toast.success(
+      ids.length === 1
+        ? "Movimiento eliminado"
+        : `${ids.length} movimientos eliminados`
+    );
+  }
+
+  function toggleReceivable(tx: LocalTransaction) {
+    update((current: LocalWalletData) => ({
+      ...current,
+      transactions: settleReceivable(current.transactions, tx.id),
+    }));
+    toast.success(
+      tx.receivableSettledAt
+        ? "Cobro revertido"
+        : "Préstamo marcado como cobrado"
+    );
+  }
+
+  function toggleExcluded(tx: LocalTransaction) {
+    update((current: LocalWalletData) => ({
+      ...current,
+      transactions: current.transactions.map((item) =>
+        item.id === tx.id ? { ...item, excluded: !item.excluded } : item
+      ),
+    }));
+  }
+
+  function bulkToggleExcluded() {
+    const currentAllExcluded = allSelectionExcluded(result.rows, selected);
+    update((current: LocalWalletData) => ({
+      ...current,
+      transactions: toggleExcludedForSelection(current.transactions, selected),
+    }));
+    toast.success(
+      currentAllExcluded
+        ? "Movimientos incluidos en totales"
+        : "Movimientos excluidos"
+    );
+  }
+
+  function applyBulkCategory() {
+    update((current: LocalWalletData) => ({
+      ...current,
+      transactions: applyCategoryToSelection(
+        current.transactions,
+        selected,
+        bulkCategory
+      ),
+    }));
+    setBulkCategoryOpen(false);
+    toast.success("Categoría actualizada");
+  }
+
+  function applyBulkTag() {
+    const name = bulkTag.trim();
+    if (!name) return;
+    update((current: LocalWalletData) => ({
+      ...current,
+      tags: ensureTag(current.tags, name),
+      transactions: addTagToSelection(current.transactions, selected, name),
+    }));
+    setBulkTagOpen(false);
+    setBulkTag("");
+    toast.success("Etiqueta agregada");
+  }
+
+  function formatTxAmount(tx: LocalTransaction) {
+    return formatAmount(
+      tx.amountMinor,
+      data.settings,
+      getAccountCurrency(data, tx.accountId)
+    );
+  }
+
+  function formatNet(minor: number) {
+    return formatAmount(minor, data.settings);
+  }
+
+  const handlers: TransactionRowHandlers = {
+    onEdit: openEdit,
+    onDuplicate: duplicate,
+    onToggleReceivable: toggleReceivable,
+    onShowInstallments: setInstallmentsTx,
+    onSplit: setSplitsTx,
+    onToggleExcluded: toggleExcluded,
+    onDelete: (tx) => setConfirmDeleteIds([tx.id]),
+  };
+
+  return {
+    data,
+    todayMonth,
+    filters,
+    showFilters,
+    setShowFilters,
+    sort,
+    selected,
+    setSelected,
+    expandedSplits,
+    formOpen,
+    setFormOpen,
+    editingTx,
+    formDefaults,
+    confirmDeleteIds,
+    setConfirmDeleteIds,
+    bulkCategoryOpen,
+    setBulkCategoryOpen,
+    bulkTagOpen,
+    setBulkTagOpen,
+    bulkCategory,
+    setBulkCategory,
+    bulkTag,
+    setBulkTag,
+    splitsTx,
+    setSplitsTx,
+    installmentsTx,
+    setInstallmentsTx,
+    balances,
+    result,
+    accountsById,
+    tagColors,
+    columns,
+    filterCount,
+    allVisibleSelected,
+    handlers,
+    patchFilters,
+    resetFilters,
+    toggleColumn,
+    updateShowFuture,
+    toggleSort,
+    openCreate,
+    openEdit,
+    toggleSelected,
+    toggleSelectAll,
+    toggleSplit,
+    confirmDelete,
+    bulkToggleExcluded,
+    applyBulkCategory,
+    applyBulkTag,
+    formatTxAmount,
+    formatNet,
+  };
+}

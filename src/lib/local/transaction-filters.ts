@@ -17,6 +17,10 @@ export interface TransactionViewFilters {
   showFuture?: boolean;
 }
 
+export type TransactionInitialFilters = Partial<TransactionViewFilters> & {
+  day?: string;
+};
+
 export type TransactionSortColumn =
   "date" | "amount" | "payee" | "categoryName" | "account";
 
@@ -25,9 +29,7 @@ export interface TransactionViewSort {
   direction: "asc" | "desc";
 }
 
-export interface FilteredTransactions {
-  rows: LocalTransaction[];
-  childrenByParent: Record<string, LocalTransaction[]>;
+export interface TransactionTotals {
   incomeMinor: number;
   expenseMinor: number;
   netMinor: number;
@@ -35,33 +37,118 @@ export interface FilteredTransactions {
   unconvertedCount: number;
 }
 
-export function filterAndSortTransactions(
-  data: LocalWalletData,
+export interface FilteredTransactions extends TransactionTotals {
+  rows: LocalTransaction[];
+  childrenByParent: Record<string, LocalTransaction[]>;
+}
+
+export const DEFAULT_TRANSACTION_SORT: TransactionViewSort = {
+  column: "date",
+  direction: "desc",
+};
+
+export function createTransactionViewFilters({
+  todayMonth,
+  showFuture,
+  initial,
+}: {
+  todayMonth: string;
+  showFuture: boolean;
+  initial?: TransactionInitialFilters;
+}): TransactionViewFilters {
+  return {
+    mode: initial?.day ? "range" : (initial?.mode ?? "month"),
+    month: initial?.month ?? todayMonth,
+    from: initial?.day ?? initial?.from ?? "",
+    to: initial?.day ?? initial?.to ?? "",
+    accountId: initial?.accountId ?? "",
+    categoryName: initial?.categoryName ?? "",
+    tag: initial?.tag ?? "",
+    sign: initial?.sign ?? "all",
+    search: initial?.search ?? "",
+    includeExcluded: initial?.includeExcluded ?? false,
+    showFuture: initial?.showFuture ?? showFuture,
+  };
+}
+
+export function createResetTransactionFilters(
+  todayMonth: string,
+  showFuture: boolean
+): TransactionViewFilters {
+  return createTransactionViewFilters({ todayMonth, showFuture });
+}
+
+export function shouldShowFiltersInitially(
+  initial?: TransactionInitialFilters
+): boolean {
+  return Boolean(
+    initial?.accountId ||
+    initial?.categoryName ||
+    initial?.tag ||
+    initial?.day ||
+    initial?.month ||
+    initial?.search
+  );
+}
+
+export function countActiveFilters(
   filters: TransactionViewFilters,
-  sort: TransactionViewSort = { column: "date", direction: "desc" }
-): FilteredTransactions {
-  const search = (filters.search ?? "").trim().toLowerCase();
-  let range: { start: string; end: string } | null = null;
+  todayMonth: string
+): number {
+  let count = 0;
+  if (filters.mode !== "month" || filters.month !== todayMonth) count += 1;
+  if (filters.accountId) count += 1;
+  if (filters.categoryName) count += 1;
+  if (filters.tag) count += 1;
+  if (filters.sign && filters.sign !== "all") count += 1;
+  if (filters.includeExcluded) count += 1;
+  if (filters.showFuture === false) count += 1;
+  return count;
+}
+
+export function nextTransactionSort(
+  current: TransactionViewSort,
+  column: TransactionSortColumn
+): TransactionViewSort {
+  if (current.column === column) {
+    return {
+      column,
+      direction: current.direction === "asc" ? "desc" : "asc",
+    };
+  }
+  return {
+    column,
+    direction: column === "date" ? "desc" : "asc",
+  };
+}
+
+function resolveFilterRange(
+  filters: TransactionViewFilters
+): { start: string; end: string } | null {
   if (filters.mode === "month" && filters.month) {
     try {
-      range = monthRange(filters.month);
+      return monthRange(filters.month);
     } catch {
-      range = null;
+      return null;
     }
-  } else if (filters.mode === "range") {
-    range = {
+  }
+  if (filters.mode === "range") {
+    return {
       start: filters.from || "0000-01-01",
       end: filters.to || "9999-12-31",
     };
   }
+  return null;
+}
 
-  const targetCurrency = data.settings.currency as SupportedCurrency;
-  const rates = data.settings.rates;
-  let incomeMinor = 0;
-  let expenseMinor = 0;
-  let unconvertedCount = 0;
+export function filterTransactions(
+  data: LocalWalletData,
+  filters: TransactionViewFilters
+): LocalTransaction[] {
+  const search = (filters.search ?? "").trim().toLowerCase();
+  const range = resolveFilterRange(filters);
 
-  const rows = data.transactions.filter((tx) => {
+  return data.transactions.filter((tx) => {
     if (tx.splitParentId) return false;
     if (!filters.includeExcluded && tx.excluded) return false;
     if (range && (tx.date < range.start || tx.date > range.end)) return false;
@@ -97,23 +184,16 @@ export function filterAndSortTransactions(
       if (!haystack.includes(search)) return false;
     }
 
-    const nativeCurrency = getAccountCurrency(data, tx.accountId);
-    const converted =
-      nativeCurrency === targetCurrency
-        ? tx.amountMinor
-        : rates[nativeCurrency] !== undefined
-          ? convertMinor(tx.amountMinor, rates[nativeCurrency]!)
-          : null;
-    if (converted !== null) {
-      if (converted >= 0) incomeMinor += converted;
-      else expenseMinor += Math.abs(converted);
-    } else {
-      unconvertedCount += 1;
-    }
     return true;
   });
+}
 
-  const sorted = [...rows].sort((a, b) => {
+export function sortTransactions(
+  data: LocalWalletData,
+  rows: LocalTransaction[],
+  sort: TransactionViewSort = DEFAULT_TRANSACTION_SORT
+): LocalTransaction[] {
+  return [...rows].sort((a, b) => {
     let cmp = 0;
     switch (sort.column) {
       case "date":
@@ -138,9 +218,47 @@ export function filterAndSortTransactions(
     if (cmp === 0) cmp = a.createdAt.localeCompare(b.createdAt);
     return sort.direction === "asc" ? cmp : -cmp;
   });
+}
 
+export function computeTransactionTotals(
+  rows: LocalTransaction[],
+  data: LocalWalletData
+): TransactionTotals {
+  const targetCurrency = data.settings.currency as SupportedCurrency;
+  const rates = data.settings.rates;
+  let incomeMinor = 0;
+  let expenseMinor = 0;
+  let unconvertedCount = 0;
+
+  for (const tx of rows) {
+    const nativeCurrency = getAccountCurrency(data, tx.accountId);
+    const converted =
+      nativeCurrency === targetCurrency
+        ? tx.amountMinor
+        : rates[nativeCurrency] !== undefined
+          ? convertMinor(tx.amountMinor, rates[nativeCurrency]!)
+          : null;
+    if (converted !== null) {
+      if (converted >= 0) incomeMinor += converted;
+      else expenseMinor += Math.abs(converted);
+    } else {
+      unconvertedCount += 1;
+    }
+  }
+
+  return {
+    incomeMinor,
+    expenseMinor,
+    netMinor: incomeMinor - expenseMinor,
+    unconvertedCount,
+  };
+}
+
+export function groupSplitChildren(
+  transactions: LocalTransaction[]
+): Record<string, LocalTransaction[]> {
   const childrenByParent: Record<string, LocalTransaction[]> = {};
-  for (const tx of data.transactions) {
+  for (const tx of transactions) {
     if (!tx.splitParentId) continue;
     const list = childrenByParent[tx.splitParentId] ?? [];
     list.push(tx);
@@ -149,13 +267,20 @@ export function filterAndSortTransactions(
   for (const list of Object.values(childrenByParent)) {
     list.sort((a, b) => a.date.localeCompare(b.date));
   }
+  return childrenByParent;
+}
+
+export function filterAndSortTransactions(
+  data: LocalWalletData,
+  filters: TransactionViewFilters,
+  sort: TransactionViewSort = DEFAULT_TRANSACTION_SORT
+): FilteredTransactions {
+  const rows = sortTransactions(data, filterTransactions(data, filters), sort);
+  const totals = computeTransactionTotals(rows, data);
 
   return {
-    rows: sorted,
-    childrenByParent,
-    incomeMinor,
-    expenseMinor,
-    netMinor: incomeMinor - expenseMinor,
-    unconvertedCount,
+    rows,
+    childrenByParent: groupSplitChildren(data.transactions),
+    ...totals,
   };
 }

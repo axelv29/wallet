@@ -552,3 +552,14 @@ export function computeDashboard(
     count: currentTxs.length,
   };
 }
+
+export function formatDeltaText(
+  current: number,
+  previous: number,
+  label: string
+): string | undefined {
+  if (!previous || previous === 0) return undefined;
+  const change = ((current - previous) / Math.abs(previous)) * 100;
+  const sign = change >= 0 ? "+" : "";
+  return `${sign}${change.toFixed(0)}% vs ${label}`;
+}

@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { createDefaultData, newAccount, newTransaction } from "./types";
-import { filterAndSortTransactions } from "./transaction-filters";
+import {
+  computeTransactionTotals,
+  countActiveFilters,
+  createResetTransactionFilters,
+  createTransactionViewFilters,
+  DEFAULT_TRANSACTION_SORT,
+  filterAndSortTransactions,
+  filterTransactions,
+  nextTransactionSort,
+  shouldShowFiltersInitially,
+  sortTransactions,
+} from "./transaction-filters";
 
 function setup() {
   const data = createDefaultData();
@@ -169,5 +180,123 @@ describe("filterAndSortTransactions", () => {
         { column: "amount", direction: "asc" }
       ).rows.map((t) => t.id)
     ).toEqual([expense.id, income.id]);
+  });
+});
+
+describe("transaction view helpers", () => {
+  it("builds initial, day-range and reset filters preserving defaults", () => {
+    const initial = createTransactionViewFilters({
+      todayMonth: "2026-12",
+      showFuture: false,
+      initial: {
+        accountId: "a1",
+        categoryName: "Ocio",
+        day: "2026-12-10",
+        search: "cena",
+      },
+    });
+    expect(initial).toMatchObject({
+      mode: "range",
+      month: "2026-12",
+      from: "2026-12-10",
+      to: "2026-12-10",
+      accountId: "a1",
+      categoryName: "Ocio",
+      tag: "",
+      sign: "all",
+      search: "cena",
+      includeExcluded: false,
+      showFuture: false,
+    });
+    expect(shouldShowFiltersInitially({ day: "2026-12-10" })).toBe(true);
+    expect(shouldShowFiltersInitially({ tag: "Oculto" })).toBe(true);
+    expect(shouldShowFiltersInitially({})).toBe(false);
+
+    const reset = createResetTransactionFilters("2026-12", true);
+    expect(reset).toMatchObject({
+      mode: "month",
+      month: "2026-12",
+      from: "",
+      to: "",
+      accountId: "",
+      categoryName: "",
+      tag: "",
+      sign: "all",
+      search: "",
+      includeExcluded: false,
+      showFuture: true,
+    });
+  });
+
+  it("counts active filters including non-current month, range and future toggle", () => {
+    expect(
+      countActiveFilters(
+        createTransactionViewFilters({
+          todayMonth: "2026-12",
+          showFuture: true,
+        }),
+        "2026-12"
+      )
+    ).toBe(0);
+    expect(
+      countActiveFilters(
+        {
+          mode: "month",
+          month: "2026-11",
+          accountId: "a1",
+          categoryName: "Ocio",
+          tag: "Viaje",
+          sign: "expense",
+          includeExcluded: true,
+          showFuture: false,
+        },
+        "2026-12"
+      )
+    ).toBe(7);
+    expect(
+      countActiveFilters(
+        { mode: "range", from: "2026-12-01", to: "2026-12-05" },
+        "2026-12"
+      )
+    ).toBe(1);
+  });
+
+  it("cycles sort direction for same column and resets date desc on new columns", () => {
+    expect(nextTransactionSort(DEFAULT_TRANSACTION_SORT, "date")).toEqual({
+      column: "date",
+      direction: "asc",
+    });
+    expect(nextTransactionSort(DEFAULT_TRANSACTION_SORT, "amount")).toEqual({
+      column: "amount",
+      direction: "asc",
+    });
+    expect(
+      nextTransactionSort({ column: "amount", direction: "asc" }, "amount")
+    ).toEqual({ column: "amount", direction: "desc" });
+  });
+
+  it("filters, sorts and totals transactions separately as pure steps", () => {
+    const { data, cash, income } = setup();
+    const rows = filterTransactions(data, {
+      mode: "month",
+      month: "2026-12",
+      accountId: cash.id,
+    });
+    expect(rows.map((tx) => tx.id)).toEqual([income.id]);
+
+    const sorted = sortTransactions(
+      data,
+      filterTransactions(data, { mode: "all" }),
+      { column: "amount", direction: "asc" }
+    );
+    expect(sorted.map((tx) => tx.amountMinor)).toEqual([-1000, 50000]);
+
+    const totals = computeTransactionTotals(sorted, data);
+    expect(totals).toEqual({
+      incomeMinor: 50000,
+      expenseMinor: 40000,
+      netMinor: 10000,
+      unconvertedCount: 0,
+    });
   });
 });
