@@ -156,7 +156,7 @@ export function CreditCardScheduleDialog({
                       <CalendarClock className="text-muted-foreground size-4" />
                       {row.period}
                       {row.status.status === "paid" ? (
-                        <CheckCircle2 className="size-4 text-emerald-600" />
+                        <CheckCircle2 className="text-success size-4" />
                       ) : null}
                     </p>
                     <p className="text-muted-foreground text-xs">

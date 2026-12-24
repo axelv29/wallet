@@ -1,4 +1,5 @@
 import type { Currency, AccountType } from "@/lib/domain/schemas";
+import { TAG_COLOR } from "@/lib/design/palette";
 
 export interface LocalAccount {
   id: string;
@@ -140,8 +141,12 @@ export function createDefaultData(): LocalWalletData {
       { id: crypto.randomUUID(), name: "Sin asignar", icon: "circle-dashed" },
     ],
     tags: [
-      { id: crypto.randomUUID(), name: "Pago de tarjeta", color: "#22c55e" },
-      { id: crypto.randomUUID(), name: "Oculto", color: "#94a3b8" },
+      {
+        id: crypto.randomUUID(),
+        name: "Pago de tarjeta",
+        color: TAG_COLOR.positive,
+      },
+      { id: crypto.randomUUID(), name: "Oculto", color: TAG_COLOR.neutral },
     ],
     payees: [],
     accountTypes: [],

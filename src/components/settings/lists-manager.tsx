@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DEFAULT_TAG_COLOR, TAG_COLOR_PRESETS } from "@/lib/design/palette";
 import { useWallet } from "@/lib/local/wallet-provider";
 type EntityKind = "categories" | "tags" | "payees" | "accountTypes";
 
@@ -32,17 +33,6 @@ interface Entity {
   icon?: string;
   color?: string;
 }
-
-const COLOR_PRESETS = [
-  "#22c55e",
-  "#3b82f6",
-  "#c2410c",
-  "#eab308",
-  "#a855f7",
-  "#ec4899",
-  "#0f766e",
-  "#94a3b8",
-];
 
 const ICON_PRESETS = [
   "utensils",
@@ -67,13 +57,19 @@ export function ListsManager() {
   const [editing, setEditing] = useState<Entity | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftIcon, setDraftIcon] = useState("tag");
-  const [draftColor, setDraftColor] = useState("#c2410c");
+  const [draftColor, setDraftColor] = useState<string>(DEFAULT_TAG_COLOR);
 
   function openNew(kind: EntityKind) {
-    setEditing({ kind, id: "", name: "", icon: "tag", color: "#c2410c" });
+    setEditing({
+      kind,
+      id: "",
+      name: "",
+      icon: "tag",
+      color: DEFAULT_TAG_COLOR,
+    });
     setDraftName("");
     setDraftIcon("tag");
-    setDraftColor("#c2410c");
+    setDraftColor(DEFAULT_TAG_COLOR);
   }
 
   function openEdit(entity: Entity) {
@@ -342,7 +338,7 @@ export function ListsManager() {
               <div className="space-y-1">
                 <Label>Color</Label>
                 <div className="flex flex-wrap items-center gap-2">
-                  {COLOR_PRESETS.map((color) => (
+                  {TAG_COLOR_PRESETS.map((color) => (
                     <button
                       key={color}
                       type="button"

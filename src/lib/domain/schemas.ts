@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { supportedCurrencies } from "@/config/brand";
+import { DEFAULT_TAG_COLOR } from "@/lib/design/palette";
 import { isValidIsoDate } from "./dates";
 import { MAX_INT4 } from "@/lib/money";
 
@@ -56,7 +57,7 @@ export type CategoryInput = z.infer<typeof categoryInputSchema>;
 export const tagInputSchema = z
   .object({
     name: z.string().trim().min(1).max(120),
-    color: hexColorSchema.default("#c2410c"),
+    color: hexColorSchema.default(DEFAULT_TAG_COLOR),
   })
   .strict();
 

@@ -30,6 +30,7 @@ import {
   getAccountCurrency,
   computeWalletBalances,
 } from "@/lib/local/adapters";
+import { DEFAULT_TAG_COLOR } from "@/lib/design/palette";
 import {
   CARD_PAYMENT_TAG,
   currentMonth,
@@ -396,7 +397,7 @@ export function TransactionsView({
         ? current.tags
         : [
             ...current.tags,
-            { id: crypto.randomUUID(), name, color: "#94a3b8" },
+            { id: crypto.randomUUID(), name, color: DEFAULT_TAG_COLOR },
           ],
       transactions: current.transactions.map((tx) =>
         idSet.has(tx.id) && !tx.tags.includes(name)
@@ -568,7 +569,7 @@ export function TransactionsView({
             <span className="text-muted-foreground text-xs">
               Ingresos del filtro
             </span>
-            <span className="text-lg font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+            <span className="text-success text-lg font-semibold tabular-nums">
               {formatAmount(result.incomeMinor, data.settings)}
             </span>
           </CardContent>
@@ -1046,9 +1047,7 @@ export function TransactionsView({
                         {columns.showColAmount !== false ? (
                           <TableCell
                             className={`text-right font-medium whitespace-nowrap tabular-nums ${
-                              tx.amountMinor >= 0
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : ""
+                              tx.amountMinor >= 0 ? "text-success" : ""
                             }`}
                           >
                             {renderAmount(tx)}
@@ -1107,9 +1106,7 @@ export function TransactionsView({
                         </span>
                         <span
                           className={`shrink-0 font-semibold tabular-nums ${
-                            tx.amountMinor >= 0
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : ""
+                            tx.amountMinor >= 0 ? "text-success" : ""
                           }`}
                         >
                           {renderAmount(tx)}

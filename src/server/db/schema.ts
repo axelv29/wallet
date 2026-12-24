@@ -10,6 +10,8 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 
+import { DEFAULT_TAG_COLOR } from "../../lib/design/palette";
+
 export const accounts = pgTable(
   "accounts",
   {
@@ -57,7 +59,9 @@ export const tags = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     userId: uuid("user_id").notNull(),
     name: varchar("name", { length: 120 }).notNull(),
-    color: varchar("color", { length: 20 }).notNull().default("#c2410c"),
+    color: varchar("color", { length: 20 })
+      .notNull()
+      .default(DEFAULT_TAG_COLOR),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

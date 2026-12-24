@@ -5,6 +5,7 @@ import {
   type Currency,
 } from "@/lib/domain/schemas";
 import { MAX_INT4, parseAmountToMinor } from "@/lib/money";
+import { DEFAULT_TAG_COLOR } from "@/lib/design/palette";
 import {
   createDefaultData,
   DEFAULT_VIEW_PREFS,
@@ -296,7 +297,7 @@ export function importV1Backup(
     tags.push({
       id: crypto.randomUUID(),
       name,
-      color: /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#94a3b8",
+      color: /^#[0-9a-fA-F]{6}$/.test(color) ? color : DEFAULT_TAG_COLOR,
     });
     tagNames.add(name);
   }

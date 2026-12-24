@@ -126,7 +126,7 @@ export function BalanceAdjustmentDialog({
               <span
                 className={
                   diffMinor > 0
-                    ? "font-medium text-emerald-600 tabular-nums"
+                    ? "text-success font-medium tabular-nums"
                     : "text-destructive font-medium tabular-nums"
                 }
               >

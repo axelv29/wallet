@@ -35,7 +35,7 @@ CREATE TABLE "tags" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
 	"name" varchar(120) NOT NULL,
-	"color" varchar(20) DEFAULT '#c2410c' NOT NULL,
+	"color" varchar(20) DEFAULT '#64748b' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

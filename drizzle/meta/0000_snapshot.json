@@ -315,7 +315,7 @@
           "type": "varchar(20)",
           "primaryKey": false,
           "notNull": true,
-          "default": "'#c2410c'"
+          "default": "'#64748b'"
         },
         "created_at": {
           "name": "created_at",

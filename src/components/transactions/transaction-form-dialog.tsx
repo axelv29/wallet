@@ -27,6 +27,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { formatAmount } from "@/lib/local/adapters";
+import { DEFAULT_TAG_COLOR } from "@/lib/design/palette";
 import {
   getClosingPeriodKey,
   isCreditCard,
@@ -181,7 +182,7 @@ export function TransactionFormDialog({
             ...current,
             tags: [
               ...current.tags,
-              { id: crypto.randomUUID(), name, color: "#94a3b8" },
+              { id: crypto.randomUUID(), name, color: DEFAULT_TAG_COLOR },
             ],
           }
     );

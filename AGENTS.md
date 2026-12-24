@@ -49,10 +49,22 @@ Usar **pnpm** (disponible vía `corepack pnpm ...` si el shim no está activo):
 - **Seguridad/RLS:** toda tabla de dominio tiene `user_id` y políticas RLS; nunca usar `service_role` en el cliente. Tokens/secretos solo server-side. No reintroducir API keys de IA en el cliente ni la importación Gemini de v1.
 - **Dominio:** gastos negativos e ingresos positivos en `amount_minor` (integer con signo), salvo que un ADR indique lo contrario; fechas ISO `YYYY-MM-DD`; dedupe por `external_id`/`dedupe_hash`; soft-delete cuando aplique sync.
 - **UI:** usar exclusivamente tokens y componentes shadcn/ui; prohibidos estilos ad-hoc por pantalla. Mobile-first real (sheets/lists en mobile, tabla en desktop). Textos de UI en español; código, nombres de tablas/columnas y commits en inglés.
+- **Identidad visual:** leer `docs/design-system.md`; tokens en `src/app/globals.css` (identidad v1: fondo papel cálido, superficies blancas, acento índigo `#5b52f5`, DM Sans vía `next/font/google` en `src/app/layout.tsx`, sombras `shadow-card`/`shadow-pop`). Prohibidos hex/rgb y escalas crudas de Tailwind (`text-emerald-600`, `bg-red-500`, `border-gray-200`): usar `text-success`, `text-destructive`, `bg-muted`, `border-border`, `text-muted-foreground`. Excepciones documentadas: `src/lib/design/palette.ts` (colores persistidos de etiquetas), logo Google en login, `viewport.themeColor` e `icon.svg`; gráficos pueden usar `style` con `var(--...)`/paleta. Etiquetas nuevas con `DEFAULT_TAG_COLOR`/`TAG_COLOR_PRESETS`.
 - **Validación:** Zod en Server Actions, route handlers y formularios; errores tipados y consistentes.
 - **Idioma de trabajo:** explicaciones al usuario en español; código en inglés.
 - **Ingesta de mails:** es v3.0, server-side, con aprobación manual obligatoria y parsers deterministas primero; no adelantarla.
 - **Testing:** todo servicio de dominio nuevo lleva tests Vitest; flujos críticos (login, CRUD movimiento, presupuesto, import, dedupe) llevan E2E Playwright cuando aplique.
+
+## Plan de rediseño vigente (R1–R7)
+- **R1 (hecho):** identidad/design tokens v1, DM Sans, auditoría y limpieza de tokens, `docs/design-system.md` y auditoría de estructura en `planning/STRUCTURE_AUDIT.md`.
+- **R2:** refactor de componentes gigantes (`transactions-view`, `dashboard-view`, `transaction-form-dialog`, `credit-card-schedule-dialog`, etc.) en subcomponentes + helpers puros testeados en `src/lib/local`.
+- **R3:** shell fiel v1 mejorado (sidebar con patrimonio neto, período y quick-add por grupo; mobile drawer + FAB).
+- **R4:** tabla de movimientos con paridad v1 (ledger denso, filtros por columna, sort, edición inline limpia con componentes accesibles, bulk, TC/cuotas/splits/transferencias, cards en mobile).
+- **R5:** dashboard/cuentas/ajustes con la nueva identidad y paridad funcional.
+- **R6:** import CSV/XLS determinista con mapeo, preview y dedupe; sin IA/Gemini.
+- **R7:** QA visual desktop/mobile, tests y cierre.
+- **Descartes v1 aceptados:** import Gemini/API key en cliente; fallback silencioso de cotizaciones; tags mágicos por string; cobro de préstamo por heurística de nota; generador de paleta custom; sidebar hover/pin; borrado granular por tipo/rango (solo borrar todo con confirmación); drag tag a basura; cuentas creadas con lógica duplicada.
+- **Decisiones:** mantener nombre Mango (`src/config/brand.ts`); Supabase/Auth/sync real queda para T2.5 (paso casi final), no adelantar. Regla de tamaño: componentes de dominio >~400 líneas se dividen.
 
 ## Flujo de trabajo por tarea
 1. Leer `planning/PROGRESS.md` y la tarea asignada; confirmar criterios de aceptación.
