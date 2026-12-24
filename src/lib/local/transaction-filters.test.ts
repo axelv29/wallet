@@ -4,14 +4,20 @@ import { createDefaultData, newAccount, newTransaction } from "./types";
 import {
   computeTransactionTotals,
   countActiveFilters,
+  createColumnFilter,
   createResetTransactionFilters,
   createTransactionViewFilters,
   DEFAULT_TRANSACTION_SORT,
   filterAndSortTransactions,
   filterTransactions,
+  formatPeriodGroupLabel,
+  groupTransactionsByPeriod,
   nextTransactionSort,
+  operatorsForColumn,
   shouldShowFiltersInitially,
   sortTransactions,
+  type TransactionColumnFilterOperator,
+  type TransactionFilterColumn,
 } from "./transaction-filters";
 
 function setup() {
@@ -298,5 +304,147 @@ describe("transaction view helpers", () => {
       netMinor: 10000,
       unconvertedCount: 0,
     });
+  });
+});
+
+describe("column filters", () => {
+  it("matches text, number, date and account operators", () => {
+    const { data, income, expense } = setup();
+    const run = (
+      column: TransactionFilterColumn,
+      operator: TransactionColumnFilterOperator,
+      value: string
+    ) =>
+      filterTransactions(data, {
+        mode: "all",
+        columnFilters: [{ id: "f1", column, operator, value }],
+      }).map((tx) => tx.id);
+
+    expect(run("payee", "contains", "super")).toEqual([expense.id]);
+    expect(run("categoryName", "equals", "Supermercado")).toEqual([expense.id]);
+    expect(run("amount", "lt", "0")).toEqual([expense.id]);
+    expect(run("amount", "gte", "500")).toEqual([income.id]);
+    expect(run("date", "after", "2026-12-05")).toEqual([expense.id]);
+    expect(run("date", "before", "2026-12-05")).toEqual([income.id]);
+    expect(run("account", "equals", "Efectivo")).toEqual([income.id]);
+    expect(run("tags", "contains", "ingreso")).toEqual([income.id]);
+    expect(run("notes", "contains", "compra")).toEqual([expense.id]);
+    expect(run("closingPeriod", "equals", "2026-12")).toEqual([
+      income.id,
+      expense.id,
+    ]);
+  });
+
+  it("combines column filters with AND and counts active values", () => {
+    const { data, expense } = setup();
+    const filters = {
+      mode: "month" as const,
+      month: "2026-12",
+      columnFilters: [
+        createColumnFilter("f1", "payee"),
+        createColumnFilter("f2", "amount"),
+      ],
+    };
+    filters.columnFilters[0].value = "super";
+    filters.columnFilters[1].operator = "lt";
+    filters.columnFilters[1].value = "0";
+    expect(filterTransactions(data, filters).map((tx) => tx.id)).toEqual([
+      expense.id,
+    ]);
+    expect(countActiveFilters(filters, "2026-12")).toBe(2);
+    expect(
+      countActiveFilters(
+        createResetTransactionFilters("2026-12", true),
+        "2026-12"
+      )
+    ).toBe(0);
+    expect(
+      createResetTransactionFilters("2026-12", true).columnFilters
+    ).toEqual([]);
+  });
+
+  it("offers operators according to the column kind", () => {
+    expect(operatorsForColumn("amount").map((o) => o.value)).toEqual([
+      "equals",
+      "gt",
+      "lt",
+      "gte",
+      "lte",
+    ]);
+    expect(operatorsForColumn("date").map((o) => o.value)).toEqual([
+      "equals",
+      "before",
+      "after",
+    ]);
+    expect(operatorsForColumn("payee").map((o) => o.value)).toEqual([
+      "contains",
+      "equals",
+      "not_equals",
+    ]);
+    expect(createColumnFilter("f9", "amount").operator).toBe("equals");
+  });
+
+  it("returns all rows for an empty filter value or invalid amount", () => {
+    const { data } = setup();
+    expect(
+      filterTransactions(data, {
+        mode: "all",
+        columnFilters: [
+          { id: "f1", column: "payee", operator: "contains", value: "  " },
+        ],
+      })
+    ).toHaveLength(2);
+    expect(
+      filterTransactions(data, {
+        mode: "all",
+        columnFilters: [
+          { id: "f1", column: "amount", operator: "gt", value: "abc" },
+        ],
+      })
+    ).toHaveLength(2);
+  });
+});
+
+describe("period grouping", () => {
+  it("groups rows by closing/month period descending", () => {
+    const { data, income, expense } = setup();
+    const card = newAccount({
+      name: "Visa",
+      type: "credit_card",
+      currency: "UYU",
+      balanceMinor: 0,
+      excluded: false,
+      archivedAt: null,
+      cardClosingDay: 10,
+      cardDueDay: 20,
+    });
+    data.accounts.push(card);
+    const cardTx = newTransaction({
+      accountId: card.id,
+      date: "2026-12-15",
+      amountMinor: -5000,
+      payee: "Tienda",
+      categoryName: "Ropa",
+      notes: "",
+      tags: [],
+      isReceivable: false,
+      debtor: null,
+      dueDate: null,
+      receivableSettledAt: null,
+      excluded: false,
+      splitGroup: null,
+      splitParentId: null,
+      amountExpression: null,
+      installmentIndex: null,
+      installmentCount: null,
+      dedupeHash: null,
+    });
+    data.transactions.push(cardTx);
+    const groups = groupTransactionsByPeriod(data, [cardTx, expense, income]);
+    expect(groups.map((g) => g.period)).toEqual(["2027-01", "2026-12"]);
+    expect(groups[0].rows.map((t) => t.id)).toEqual([cardTx.id]);
+    expect(groups[1].rows.map((t) => t.id)).toEqual([expense.id, income.id]);
+    expect(groups[1].label).toBe("Diciembre de 2026");
+    expect(formatPeriodGroupLabel("2027-01")).toBe("Enero de 2027");
   });
 });

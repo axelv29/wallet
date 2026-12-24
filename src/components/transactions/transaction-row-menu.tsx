@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { installmentGroupOf } from "@/lib/local/transactions-ops";
+import type { TransactionInlineField } from "@/lib/local/transaction-inline";
 import type { LocalTransaction } from "@/lib/local/types";
 
 export interface TransactionRowHandlers {
@@ -32,6 +33,11 @@ export interface TransactionRowHandlers {
   onSplit: (tx: LocalTransaction) => void;
   onToggleExcluded: (tx: LocalTransaction) => void;
   onDelete: (tx: LocalTransaction) => void;
+  onInlineUpdate: (
+    tx: LocalTransaction,
+    field: TransactionInlineField,
+    rawValue: string
+  ) => boolean;
 }
 
 export function TransactionRowMenu({
@@ -73,7 +79,9 @@ export function TransactionRowMenu({
             Ver cuotas
           </DropdownMenuItem>
         ) : null}
-        {!tx.splitParentId && !installmentGroupOf(tx) ? (
+        {!tx.splitParentId &&
+        !installmentGroupOf(tx) &&
+        !tx.splitGroup?.startsWith("transfer-") ? (
           <DropdownMenuItem onSelect={() => handlers.onSplit(tx)}>
             <Scissors />
             Dividir

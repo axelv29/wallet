@@ -1,6 +1,6 @@
 "use client";
 
-import { Columns3, Search, SlidersHorizontal } from "lucide-react";
+import { Columns3, List, Search, SlidersHorizontal } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,10 +9,13 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import type { TransactionGroupMode } from "@/lib/local/transaction-filters";
 
 const COLUMN_LABELS: Record<string, string> = {
   showColDate: "Fecha",
@@ -33,6 +36,8 @@ export function TransactionsToolbar({
   filterCount,
   columns,
   onToggleColumn,
+  groupBy,
+  onGroupByChange,
   rowCount,
 }: {
   search: string;
@@ -42,6 +47,8 @@ export function TransactionsToolbar({
   filterCount: number;
   columns: Record<string, boolean>;
   onToggleColumn: (key: string, checked: boolean) => void;
+  groupBy: TransactionGroupMode;
+  onGroupByChange: (mode: TransactionGroupMode) => void;
   rowCount: number;
 }) {
   return (
@@ -67,6 +74,30 @@ export function TransactionsToolbar({
           </Badge>
         ) : null}
       </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline">
+            <List className="size-4" /> Agrupar
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel>Agrupar movimientos</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuRadioGroup
+            value={groupBy}
+            onValueChange={(value) =>
+              onGroupByChange(value as TransactionGroupMode)
+            }
+          >
+            <DropdownMenuRadioItem value="period">
+              Por período de cierre / mes
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="none">
+              Sin agrupar
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline">

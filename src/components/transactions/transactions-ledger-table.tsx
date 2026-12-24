@@ -1,13 +1,13 @@
 "use client";
 
 import { Fragment } from "react";
-import { ArrowDownUp, ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowDownUp } from "lucide-react";
 
-import { TxBadges } from "./transaction-badges";
 import {
-  TransactionRowMenu,
-  type TransactionRowHandlers,
-} from "./transaction-row-menu";
+  LedgerChildRow,
+  LedgerTransactionRow,
+} from "./transactions-ledger-rows";
+import type { TransactionRowHandlers } from "./transaction-row-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/table";
 import { getTransactionPeriod } from "@/lib/local/credit-card";
 import type {
+  TransactionGroupMode,
+  TransactionPeriodGroup,
   TransactionSortColumn,
   TransactionViewSort,
 } from "@/lib/local/transaction-filters";
@@ -35,6 +37,8 @@ const SORT_LABELS: Record<TransactionSortColumn, string> = {
 
 export interface TransactionsLedgerTableProps {
   rows: LocalTransaction[];
+  groups: TransactionPeriodGroup[];
+  groupBy: TransactionGroupMode;
   childrenByParent: Record<string, LocalTransaction[]>;
   columns: Record<string, boolean>;
   sort: TransactionViewSort;
@@ -45,12 +49,16 @@ export interface TransactionsLedgerTableProps {
   onToggleSelectAll: () => void;
   onToggleSelected: (id: string) => void;
   onToggleSplit: (id: string) => void;
+  onToggleGroupSelect: (ids: string[]) => void;
+  computeGroupNet: (rows: LocalTransaction[]) => number;
   tagColors: Map<string, string>;
   accountsById: Map<string, LocalAccount>;
   formatTxAmount: (tx: LocalTransaction) => string;
   formatNet: (minor: number) => string;
   netMinor: number;
   handlers: TransactionRowHandlers;
+  payeeSuggestions: string[];
+  categorySuggestions: string[];
 }
 
 function SortableHead({
@@ -93,6 +101,8 @@ function SortableHead({
 
 export function TransactionsLedgerTable({
   rows,
+  groups,
+  groupBy,
   childrenByParent,
   columns,
   sort,
@@ -103,47 +113,93 @@ export function TransactionsLedgerTable({
   onToggleSelectAll,
   onToggleSelected,
   onToggleSplit,
+  onToggleGroupSelect,
+  computeGroupNet,
   tagColors,
   accountsById,
   formatTxAmount,
   formatNet,
   netMinor,
   handlers,
+  payeeSuggestions,
+  categorySuggestions,
 }: TransactionsLedgerTableProps) {
-  function renderChildRow(child: LocalTransaction) {
+  const visibleColumnCount =
+    1 + // checkbox
+    (columns.showColDate !== false ? 1 : 0) +
+    (columns.showColAccount !== false ? 1 : 0) +
+    1 + // beneficiario
+    (columns.showColCategory !== false ? 1 : 0) +
+    (columns.showColInstallment !== false ? 1 : 0) +
+    (columns.showColNotes !== false ? 1 : 0) +
+    (columns.showColTags !== false ? 1 : 0) +
+    (columns.showColAmount !== false ? 1 : 0) +
+    1; // acciones
+
+  const shared = {
+    columns,
+    tagColors,
+    formatTxAmount,
+    handlers,
+    payeeSuggestions,
+    categorySuggestions,
+  };
+
+  function renderRow(tx: LocalTransaction) {
+    const children = childrenByParent[tx.id] ?? [];
+    const expanded = expandedSplits.includes(tx.id);
+    const account = accountsById.get(tx.accountId);
+    const period = getTransactionPeriod(tx, account);
     return (
-      <TableRow key={child.id} className="bg-muted/30 text-xs">
-        <TableCell />
-        {columns.showColDate !== false ? (
-          <TableCell className="text-muted-foreground tabular-nums">
-            ↳ {child.date}
-          </TableCell>
-        ) : null}
-        {columns.showColAccount !== false ? <TableCell /> : null}
-        <TableCell className="text-muted-foreground pl-6">
-          {child.payee || "Desglose"}
-        </TableCell>
-        {columns.showColCategory !== false ? (
-          <TableCell>{child.categoryName}</TableCell>
-        ) : null}
-        {columns.showColInstallment !== false ? <TableCell /> : null}
-        {columns.showColNotes !== false ? (
-          <TableCell className="text-muted-foreground max-w-40 truncate">
-            {child.notes}
-          </TableCell>
-        ) : null}
-        {columns.showColTags !== false ? (
-          <TableCell>
-            <TxBadges tx={child} tagColors={tagColors} />
-          </TableCell>
-        ) : null}
-        {columns.showColAmount !== false ? (
-          <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
-            {formatTxAmount(child)}
-          </TableCell>
-        ) : null}
+      <Fragment key={tx.id}>
+        <LedgerTransactionRow
+          tx={tx}
+          childrenCount={children.length}
+          expanded={expanded}
+          selected={selected.includes(tx.id)}
+          account={account}
+          period={period}
+          onToggleSelected={() => onToggleSelected(tx.id)}
+          onToggleSplit={() => onToggleSplit(tx.id)}
+          {...shared}
+        />
+        {expanded
+          ? children.map((child) => (
+              <LedgerChildRow key={child.id} tx={child} {...shared} />
+            ))
+          : null}
+      </Fragment>
+    );
+  }
+
+  function renderGroupHeader(group: TransactionPeriodGroup) {
+    const ids = group.rows.map((tx) => tx.id);
+    const allSelected =
+      ids.length > 0 && ids.every((id) => selected.includes(id));
+    return (
+      <TableRow
+        key={`group-${group.period}`}
+        className="bg-surface-raised/60 hover:bg-surface-raised/60"
+      >
         <TableCell>
-          <TransactionRowMenu tx={child} handlers={handlers} />
+          <Checkbox
+            checked={allSelected}
+            onCheckedChange={() => onToggleGroupSelect(ids)}
+            aria-label={`Seleccionar grupo ${group.label}`}
+          />
+        </TableCell>
+        <TableCell colSpan={Math.max(1, visibleColumnCount - 1)}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold tracking-wide uppercase">
+              {group.label}
+            </span>
+            <span className="text-muted-foreground flex items-center gap-3 text-xs">
+              <span>{group.rows.length} mov.</span>
+              <span className="text-foreground font-medium tabular-nums">
+                {formatNet(computeGroupNet(group.rows))}
+              </span>
+            </span>
+          </div>
         </TableCell>
       </TableRow>
     );
@@ -206,94 +262,14 @@ export function TransactionsLedgerTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map((tx) => {
-          const children = childrenByParent[tx.id] ?? [];
-          const expanded = expandedSplits.includes(tx.id);
-          const account = accountsById.get(tx.accountId);
-          const period = getTransactionPeriod(tx, account);
-          return (
-            <Fragment key={tx.id}>
-              <TableRow
-                data-state={selected.includes(tx.id) ? "selected" : undefined}
-              >
-                <TableCell>
-                  <Checkbox
-                    checked={selected.includes(tx.id)}
-                    onCheckedChange={() => onToggleSelected(tx.id)}
-                    aria-label="Seleccionar movimiento"
-                  />
-                </TableCell>
-                {columns.showColDate !== false ? (
-                  <TableCell className="whitespace-nowrap tabular-nums">
-                    {children.length > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => onToggleSplit(tx.id)}
-                        className="mr-1 inline-flex align-middle"
-                        aria-label="Ver desglose"
-                      >
-                        {expanded ? (
-                          <ChevronDown className="size-3.5" />
-                        ) : (
-                          <ChevronRight className="size-3.5" />
-                        )}
-                      </button>
-                    ) : null}
-                    {tx.date}
-                  </TableCell>
-                ) : null}
-                {columns.showColAccount !== false ? (
-                  <TableCell className="whitespace-nowrap">
-                    {account?.name ?? "Cuenta eliminada"}
-                  </TableCell>
-                ) : null}
-                <TableCell
-                  className="cursor-pointer font-medium"
-                  onClick={() => handlers.onEdit(tx)}
-                >
-                  {tx.payee || "—"}
-                </TableCell>
-                {columns.showColCategory !== false ? (
-                  <TableCell className="whitespace-nowrap">
-                    {tx.categoryName}
-                  </TableCell>
-                ) : null}
-                {columns.showColInstallment !== false ? (
-                  <TableCell className="text-xs whitespace-nowrap tabular-nums">
-                    {tx.installmentCount
-                      ? `${tx.installmentIndex ?? 1}/${tx.installmentCount}`
-                      : period
-                        ? `Cierre ${period}`
-                        : ""}
-                  </TableCell>
-                ) : null}
-                {columns.showColNotes !== false ? (
-                  <TableCell className="text-muted-foreground max-w-40 truncate">
-                    {tx.notes}
-                  </TableCell>
-                ) : null}
-                {columns.showColTags !== false ? (
-                  <TableCell>
-                    <TxBadges tx={tx} tagColors={tagColors} />
-                  </TableCell>
-                ) : null}
-                {columns.showColAmount !== false ? (
-                  <TableCell
-                    className={`text-right font-medium whitespace-nowrap tabular-nums ${
-                      tx.amountMinor >= 0 ? "text-success" : ""
-                    }`}
-                  >
-                    {formatTxAmount(tx)}
-                  </TableCell>
-                ) : null}
-                <TableCell>
-                  <TransactionRowMenu tx={tx} handlers={handlers} />
-                </TableCell>
-              </TableRow>
-              {expanded ? children.map((child) => renderChildRow(child)) : null}
-            </Fragment>
-          );
-        })}
+        {groupBy === "period"
+          ? groups.map((group) => (
+              <Fragment key={group.period}>
+                {renderGroupHeader(group)}
+                {group.rows.map(renderRow)}
+              </Fragment>
+            ))
+          : rows.map(renderRow)}
       </TableBody>
       <TableFooter>
         <TableRow>

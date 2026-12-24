@@ -9,6 +9,7 @@ import {
   nextSelectAll,
   removeSelectedIds,
   toggleExcludedForSelection,
+  toggleSelectGroup,
   toggleSelectedId,
 } from "./transaction-bulk";
 import {
@@ -102,5 +103,13 @@ describe("transaction-bulk bulk mutations", () => {
       name: "Viaje",
       color: DEFAULT_TAG_COLOR,
     });
+  });
+});
+
+describe("group selection", () => {
+  it("selects and clears a whole group without touching other ids", () => {
+    expect(toggleSelectGroup(["a"], ["a", "b"])).toEqual(["a", "b"]);
+    expect(toggleSelectGroup(["x", "a", "b"], ["a", "b"])).toEqual(["x"]);
+    expect(toggleSelectGroup([], [])).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus, Search } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeftRight, Plus, Search } from "lucide-react";
 
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
@@ -9,6 +10,7 @@ import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
 import { InstallmentsDialog } from "./installments-dialog";
 import { SplitsDialog } from "./splits-dialog";
 import { TransactionFormDialog } from "./transaction-form-dialog";
+import { TransferDialog } from "./transfer-dialog";
 import { TransactionsBulkBar } from "./transactions-bulk-bar";
 import { TransactionsFiltersPanel } from "./transactions-filters-panel";
 import { TransactionsLedgerTable } from "./transactions-ledger-table";
@@ -25,6 +27,7 @@ export function TransactionsView({
 }: {
   initialFilters?: TransactionInitialFilters;
 }) {
+  const [transferOpen, setTransferOpen] = useState(false);
   const {
     data,
     todayMonth,
@@ -32,6 +35,8 @@ export function TransactionsView({
     showFilters,
     setShowFilters,
     sort,
+    groupBy,
+    setGroupBy,
     selected,
     setSelected,
     expandedSplits,
@@ -55,6 +60,7 @@ export function TransactionsView({
     setInstallmentsTx,
     balances,
     result,
+    groups,
     accountsById,
     tagColors,
     columns,
@@ -71,6 +77,8 @@ export function TransactionsView({
     toggleSelected,
     toggleSelectAll,
     toggleSplit,
+    toggleGroupSelect,
+    computeGroupNet,
     confirmDelete,
     bulkToggleExcluded,
     applyBulkCategory,
@@ -85,9 +93,14 @@ export function TransactionsView({
         title="Movimientos"
         description="Registrá, filtrá y organizá todos tus ingresos y gastos"
         actions={
-          <Button onClick={() => openCreate()}>
-            <Plus className="size-4" /> Nuevo movimiento
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => setTransferOpen(true)}>
+              <ArrowLeftRight className="size-4" /> Transferir
+            </Button>
+            <Button onClick={() => openCreate()}>
+              <Plus className="size-4" /> Nuevo movimiento
+            </Button>
+          </>
         }
       />
 
@@ -107,6 +120,8 @@ export function TransactionsView({
         filterCount={filterCount}
         columns={columns}
         onToggleColumn={toggleColumn}
+        groupBy={groupBy}
+        onGroupByChange={setGroupBy}
         rowCount={result.rows.length}
       />
 
@@ -161,6 +176,8 @@ export function TransactionsView({
           <Card className="hidden overflow-hidden md:block">
             <TransactionsLedgerTable
               rows={result.rows}
+              groups={groups}
+              groupBy={groupBy}
               childrenByParent={result.childrenByParent}
               columns={columns}
               sort={sort}
@@ -171,12 +188,18 @@ export function TransactionsView({
               onToggleSelectAll={toggleSelectAll}
               onToggleSelected={toggleSelected}
               onToggleSplit={toggleSplit}
+              onToggleGroupSelect={toggleGroupSelect}
+              computeGroupNet={computeGroupNet}
               tagColors={tagColors}
               accountsById={accountsById}
               formatTxAmount={formatTxAmount}
               formatNet={formatNet}
               netMinor={result.netMinor}
               handlers={handlers}
+              payeeSuggestions={data.payees.map((payee) => payee.name)}
+              categorySuggestions={data.categories.map(
+                (category) => category.name
+              )}
             />
           </Card>
 
@@ -200,6 +223,10 @@ export function TransactionsView({
           transaction={editingTx}
           defaults={formDefaults}
         />
+      ) : null}
+
+      {transferOpen ? (
+        <TransferDialog open={transferOpen} onOpenChange={setTransferOpen} />
       ) : null}
 
       <SplitsDialog

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import type { TransactionRowHandlers } from "./transaction-row-menu";
 import type { TransactionFormDefaults } from "./transaction-form-dialog";
+import { isValidIsoDate } from "@/lib/domain/dates";
 import { useShell } from "@/components/layout/shell-provider";
 import {
   computeWalletBalances,
@@ -12,6 +13,7 @@ import {
   getAccountCurrency,
 } from "@/lib/local/adapters";
 import { currentMonth, todayIso } from "@/lib/local/credit-card";
+import { evaluateAmountExpression } from "@/lib/local/expressions";
 import {
   addTagToSelection,
   allSelectionExcluded,
@@ -20,16 +22,20 @@ import {
   nextSelectAll,
   removeSelectedIds,
   toggleExcludedForSelection,
+  toggleSelectGroup,
   toggleSelectedId,
 } from "@/lib/local/transaction-bulk";
 import {
   DEFAULT_TRANSACTION_SORT,
+  computeTransactionTotals,
   countActiveFilters,
   createResetTransactionFilters,
   createTransactionViewFilters,
   filterAndSortTransactions,
+  groupTransactionsByPeriod,
   nextTransactionSort,
   shouldShowFiltersInitially,
+  type TransactionGroupMode,
   type TransactionInitialFilters,
   type TransactionViewFilters,
 } from "@/lib/local/transaction-filters";
@@ -37,6 +43,10 @@ import {
   deleteTransactionWithDependents,
   settleReceivable,
 } from "@/lib/local/transactions-ops";
+import {
+  applyInlineTransactionPatch,
+  type TransactionInlineField,
+} from "@/lib/local/transaction-inline";
 import type { LocalTransaction, LocalWalletData } from "@/lib/local/types";
 import { useWallet } from "@/lib/local/wallet-provider";
 import {
@@ -76,6 +86,7 @@ export function useTransactionsController(
     }));
   }
   const [sort, setSort] = useState(DEFAULT_TRANSACTION_SORT);
+  const [groupBy, setGroupBy] = useState<TransactionGroupMode>("period");
   const [selected, setSelected] = useState<string[]>([]);
   const [expandedSplits, setExpandedSplits] = useState<string[]>([]);
   const [formOpen, setFormOpen] = useState(false);
@@ -99,6 +110,10 @@ export function useTransactionsController(
   const result = useMemo(
     () => filterAndSortTransactions(data, filters, sort),
     [data, filters, sort]
+  );
+  const groups = useMemo(
+    () => groupTransactionsByPeriod(data, result.rows),
+    [data, result.rows]
   );
   const accountsById = useMemo(
     () => new Map(data.accounts.map((a) => [a.id, a])),
@@ -197,6 +212,14 @@ export function useTransactionsController(
     setExpandedSplits((current) => toggleSelectedId(current, id));
   }
 
+  function toggleGroupSelect(ids: string[]) {
+    setSelected((current) => toggleSelectGroup(current, ids));
+  }
+
+  function computeGroupNet(rows: LocalTransaction[]) {
+    return computeTransactionTotals(rows, data).netMinor;
+  }
+
   function confirmDelete() {
     const ids = confirmDeleteIds ?? [];
     if (ids.length === 0) return;
@@ -284,6 +307,79 @@ export function useTransactionsController(
     );
   }
 
+  function updateInline(
+    tx: LocalTransaction,
+    field: TransactionInlineField,
+    rawValue: string
+  ): boolean {
+    if (field === "date") {
+      const date = rawValue.trim();
+      if (!isValidIsoDate(date)) return false;
+      update((current: LocalWalletData) => ({
+        ...current,
+        transactions: applyInlineTransactionPatch(current.transactions, tx.id, {
+          date,
+        }),
+      }));
+      return true;
+    }
+    if (field === "amountMinor") {
+      const minor = evaluateAmountExpression(
+        rawValue,
+        getAccountCurrency(data, tx.accountId)
+      );
+      if (minor === null || minor === 0) return false;
+      update((current: LocalWalletData) => ({
+        ...current,
+        transactions: applyInlineTransactionPatch(current.transactions, tx.id, {
+          amountMinor: minor,
+          amountExpression: rawValue.trim(),
+        }),
+      }));
+      return true;
+    }
+    if (field === "categoryName") {
+      const name = rawValue.trim() || "Sin asignar";
+      if (name.length > 120) return false;
+      update((current: LocalWalletData) => ({
+        ...current,
+        categories: current.categories.some((c) => c.name === name)
+          ? current.categories
+          : [
+              ...current.categories,
+              { id: crypto.randomUUID(), name, icon: "tag" },
+            ],
+        transactions: applyInlineTransactionPatch(current.transactions, tx.id, {
+          categoryName: name,
+        }),
+      }));
+      return true;
+    }
+    if (field === "payee") {
+      const payee = rawValue.trim();
+      if (payee.length > 200) return false;
+      update((current: LocalWalletData) => ({
+        ...current,
+        transactions: applyInlineTransactionPatch(current.transactions, tx.id, {
+          payee,
+        }),
+      }));
+      return true;
+    }
+    if (field === "notes") {
+      const notes = rawValue.trim();
+      if (notes.length > 2000) return false;
+      update((current: LocalWalletData) => ({
+        ...current,
+        transactions: applyInlineTransactionPatch(current.transactions, tx.id, {
+          notes,
+        }),
+      }));
+      return true;
+    }
+    return false;
+  }
+
   function formatNet(minor: number) {
     return formatAmount(minor, data.settings);
   }
@@ -296,6 +392,7 @@ export function useTransactionsController(
     onSplit: setSplitsTx,
     onToggleExcluded: toggleExcluded,
     onDelete: (tx) => setConfirmDeleteIds([tx.id]),
+    onInlineUpdate: updateInline,
   };
 
   return {
@@ -305,6 +402,8 @@ export function useTransactionsController(
     showFilters,
     setShowFilters,
     sort,
+    groupBy,
+    setGroupBy,
     selected,
     setSelected,
     expandedSplits,
@@ -328,6 +427,7 @@ export function useTransactionsController(
     setInstallmentsTx,
     balances,
     result,
+    groups,
     accountsById,
     tagColors,
     columns,
@@ -344,6 +444,8 @@ export function useTransactionsController(
     toggleSelected,
     toggleSelectAll,
     toggleSplit,
+    toggleGroupSelect,
+    computeGroupNet,
     confirmDelete,
     bulkToggleExcluded,
     applyBulkCategory,

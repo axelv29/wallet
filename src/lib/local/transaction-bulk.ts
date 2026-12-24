@@ -21,6 +21,19 @@ export function removeSelectedIds(selected: string[], ids: string[]): string[] {
   return selected.filter((id) => !idSet.has(id));
 }
 
+export function toggleSelectGroup(
+  selected: string[],
+  groupIds: string[]
+): string[] {
+  const groupSet = new Set(groupIds);
+  const allSelected =
+    groupIds.length > 0 && groupIds.every((id) => selected.includes(id));
+  if (allSelected) {
+    return selected.filter((id) => !groupSet.has(id));
+  }
+  return Array.from(new Set([...selected, ...groupIds]));
+}
+
 /** Indica si todos los movimientos seleccionados están excluidos de totales. */
 export function allSelectionExcluded(
   transactions: LocalTransaction[],
