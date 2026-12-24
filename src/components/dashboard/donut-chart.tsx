@@ -49,7 +49,7 @@ export function DashboardDonut({
   });
 
   return (
-    <div className="relative mx-auto size-44">
+    <div className="relative mx-auto size-40 2xl:size-44">
       <svg
         viewBox="0 0 120 120"
         className="size-full -rotate-90"

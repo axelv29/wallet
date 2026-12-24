@@ -31,7 +31,7 @@ export function DashboardCategoriesSection({
     .sort((a, b) => b.amountMinor - a.amountMinor);
 
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle>
           {categoryMode === "expense"
@@ -48,8 +48,8 @@ export function DashboardCategoriesSection({
             Sin datos en este período.
           </p>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[200px_1fr]">
-            <div className="flex items-center justify-center">
+          <div className="grid gap-5 sm:grid-cols-[minmax(0,170px)_minmax(0,1fr)] sm:items-start 2xl:grid-cols-[190px_minmax(0,1fr)]">
+            <div className="flex min-w-0 items-center justify-center">
               <DashboardDonut
                 slices={categories}
                 hidden={hidden}
@@ -59,7 +59,7 @@ export function DashboardCategoriesSection({
                 }
               />
             </div>
-            <div className="flex flex-col gap-3">
+            <div className="flex min-w-0 flex-col gap-2.5">
               {visible.length === 0 ? (
                 <p className="text-muted-foreground text-sm">
                   Todas las categorías están ocultas.
@@ -70,11 +70,11 @@ export function DashboardCategoriesSection({
                 const colorIndex = categories.indexOf(original);
                 return (
                   <div key={cat.name} className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between gap-2 text-sm">
+                    <div className="flex items-center justify-between gap-2 text-[13px]">
                       <button
                         type="button"
                         onClick={() => onGoCategory(cat.name)}
-                        className="flex min-w-0 flex-1 items-center gap-2 text-left hover:underline"
+                        className="flex min-w-0 flex-1 items-center gap-1.5 text-left hover:underline"
                         title={`Ver movimientos de ${cat.name}`}
                       >
                         <span
@@ -85,11 +85,11 @@ export function DashboardCategoriesSection({
                         />
                         <span className="truncate">{cat.name}</span>
                       </button>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="text-muted-foreground text-xs tabular-nums">
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className="text-muted-foreground w-8 text-right text-xs tabular-nums">
                           {cat.pct.toFixed(0)}%
                         </span>
-                        <span className="font-medium tabular-nums">
+                        <span className="font-medium whitespace-nowrap tabular-nums">
                           {format(cat.amountMinor)}
                         </span>
                         {cat.changePct !== null ? (

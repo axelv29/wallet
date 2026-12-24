@@ -4,6 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MonthPicker } from "@/components/ui/month-picker";
 import { addMonths } from "@/lib/local/credit-card";
 import type { DashboardResult } from "@/lib/local/dashboard";
 
@@ -22,7 +23,7 @@ export function DashboardEvolutionSection({
   format: (minor: number) => string;
 }) {
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle>Evolución mensual</CardTitle>
         <div className="flex items-center gap-1">
@@ -34,9 +35,13 @@ export function DashboardEvolutionSection({
           >
             <ChevronLeftIcon />
           </Button>
-          <span className="text-muted-foreground min-w-[110px] text-center text-xs font-medium">
-            {dashboard.monthlySeries[5]?.label ?? ""}
-          </span>
+          <MonthPicker
+            value={chartMonth}
+            onChange={onChartMonthChange}
+            size="sm"
+            aria-label="Mes del gráfico"
+            className="shadow-none"
+          />
           <Button
             variant="ghost"
             size="icon-sm"
@@ -47,14 +52,14 @@ export function DashboardEvolutionSection({
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="grid gap-0 p-0 lg:grid-cols-[minmax(0,1fr)_240px]">
-        <div className="p-4 md:p-5">
+      <CardContent className="grid flex-1 gap-0 p-0 lg:grid-cols-[minmax(0,1fr)_220px] 2xl:grid-cols-[minmax(0,1fr)_240px]">
+        <div className="flex min-w-0 flex-col justify-center p-4 md:p-5">
           <DashboardLineChart
             points={dashboard.monthlySeries}
             format={format}
           />
         </div>
-        <div className="border-t p-4 md:p-5 lg:border-t-0 lg:border-l">
+        <div className="flex flex-col justify-center border-t p-4 md:p-5 lg:border-t-0 lg:border-l">
           <p className="text-muted-foreground mb-3 text-[10px] font-medium tracking-[0.08em] uppercase">
             Ahorro del período
           </p>

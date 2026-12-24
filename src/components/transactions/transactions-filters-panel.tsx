@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MonthPicker } from "@/components/ui/month-picker";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -60,11 +61,12 @@ export function TransactionsFiltersPanel({
         {filters.mode === "month" ? (
           <div className="grid gap-2">
             <Label htmlFor="filter-month">Mes</Label>
-            <Input
+            <MonthPicker
               id="filter-month"
-              type="month"
               value={filters.month ?? todayMonth}
-              onChange={(e) => onPatch({ month: e.target.value })}
+              onChange={(month) => onPatch({ month })}
+              aria-label="Mes"
+              className="w-full"
             />
           </div>
         ) : null}

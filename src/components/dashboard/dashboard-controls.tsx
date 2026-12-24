@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { MonthPicker } from "@/components/ui/month-picker";
 import {
   Select,
   SelectContent,
@@ -85,15 +85,11 @@ export function DashboardControls({
           >
             <ChevronLeftIcon />
           </Button>
-          <Input
-            type="month"
+          <MonthPicker
             value={month}
-            onChange={(e) => {
-              if (e.target.value) {
-                onPeriodChange({ type: "month", month: e.target.value });
-              }
-            }}
-            className="bg-card shadow-card w-[150px]"
+            onChange={(nextMonth) =>
+              onPeriodChange({ type: "month", month: nextMonth })
+            }
             aria-label="Mes"
           />
           <Button

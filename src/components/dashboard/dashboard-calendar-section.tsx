@@ -4,7 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { MonthPicker } from "@/components/ui/month-picker";
 import { addMonths } from "@/lib/local/credit-card";
 import type { CalendarInsights } from "@/lib/local/dashboard";
 
@@ -26,7 +26,7 @@ export function DashboardCalendarSection({
   onSelectDay: (date: string) => void;
 }) {
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle>Calendario de gastos</CardTitle>
         <div className="flex items-center gap-1">
@@ -38,14 +38,12 @@ export function DashboardCalendarSection({
           >
             <ChevronLeftIcon />
           </Button>
-          <Input
-            type="month"
+          <MonthPicker
             value={calendarMonth}
-            onChange={(e) => {
-              if (e.target.value) onCalendarMonthChange(e.target.value);
-            }}
-            className="w-[150px]"
+            onChange={onCalendarMonthChange}
+            size="sm"
             aria-label="Mes del calendario"
+            className="shadow-none"
           />
           <Button
             variant="outline"

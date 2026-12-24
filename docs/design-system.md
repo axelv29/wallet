@@ -158,6 +158,9 @@ tokens por hex al actualizar primitivos.
   compacta sin cards individuales por fila, con separadores `divide-y`.
   La edición inline usa `InlineEditCell` (doble clic o Enter/F2; Enter guarda,
   Escape cancela, blur guarda) y filtros por columna con operadores según tipo.
+- **Selector de mes:** `MonthPicker` (`src/components/ui/month-picker.tsx`) reemplaza los `<input type="month">` nativos en Dashboard, calendario y filtros de Movimientos. Trigger `Button` outline con ancho según contenido (`Diciembre de 2026` completo, sin recortes), `Popover` con navegación de año, grilla de meses en español, mes actual indicado y acción `Mes actual`; helpers puros en `src/lib/ui/month-picker.ts`.
+- **Dashboard:** grilla bento de 12 columnas desde `xl` (Evolución 7 / Distribución 5; Actividad 6 / Calendario 6; Cuentas debajo). Si una sección se oculta, la hermana ocupa el ancho completo; en `<xl` las cards se apilan. Las cards de una misma fila comparten altura (`h-full`).
+- **Heatmap de calendario:** escala secuencial relativa al máximo diario del mes (`heatBucket` 0–5 en `src/lib/ui/heatmap.ts`) con `color-mix` de `var(--chart-1)` sobre `var(--card)` (tope 58%), celdas cuadradas que llenan la grilla, números legibles en claro/oscuro, ring de `hoy` y leyenda `Menos gastos / Más gastos`. No usar umbrales fijos por monto.
 - **Filtros:** barra consistente (`Input` búsqueda + `Select`/`Popover` +
   chips/badge con cantidad de filtros activos). El panel de filtros de
   Movimientos arranca **cerrado por defecto**, incluso si llegan filtros por

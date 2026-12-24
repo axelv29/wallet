@@ -17,12 +17,12 @@ export function DashboardLineChart({
   format: (minor: number) => string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
-  const width = 640;
-  const height = 220;
-  const padX = 36;
+  const width = 520;
+  const height = 300;
+  const padX = 64;
   const padY = 18;
   const innerW = width - padX * 2;
-  const innerH = height - padY * 2 - 24;
+  const innerH = height - padY * 2 - 28;
 
   const allValues = points.flatMap((p) => [
     p.incomeMinor,
@@ -49,10 +49,10 @@ export function DashboardLineChart({
           </span>
         ))}
       </div>
-      <div className="relative w-full overflow-x-auto">
+      <div className="relative w-full">
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="h-56 w-full min-w-[420px]"
+          className="h-auto w-full"
           role="img"
           aria-label="Evolución mensual de ingresos, gastos y ahorro"
           onMouseLeave={() => setHover(null)}
@@ -74,7 +74,7 @@ export function DashboardLineChart({
                   x={padX - 6}
                   y={y + 3}
                   textAnchor="end"
-                  className="fill-muted-foreground text-[9px]"
+                  className="fill-muted-foreground text-[14px] md:text-[10px]"
                 >
                   {Math.round(value / 100)}
                 </text>
@@ -132,9 +132,9 @@ export function DashboardLineChart({
               />
               <text
                 x={xOf(i)}
-                y={height - 6}
+                y={height - 8}
                 textAnchor="middle"
-                className="fill-muted-foreground text-[10px]"
+                className="fill-muted-foreground text-[14px] md:text-[11px]"
               >
                 {p.label}
               </text>

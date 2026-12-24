@@ -6,6 +6,7 @@ import { EyeIcon, PlusIcon } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { cn } from "cn";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -124,6 +125,11 @@ export function DashboardView() {
     period.type === "month" && (period.month ?? thisMonth) === thisMonth
       ? "Este mes"
       : "Dashboard";
+  const showSectionGrid =
+    sections.resumen ||
+    sections.categorias ||
+    sections.actividad ||
+    sections.calendario;
 
   return (
     <div className="flex flex-col gap-5">
@@ -179,68 +185,102 @@ export function DashboardView() {
         format={format}
       />
 
-      {sections.resumen ? (
-        <DashboardEvolutionSection
-          dashboard={dashboard}
-          chartMonth={chartMonth}
-          onChartMonthChange={setChartMonth}
-          format={format}
-        />
-      ) : null}
+      {showSectionGrid ? (
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          {sections.resumen ? (
+            <div
+              className={cn(
+                "min-w-0",
+                sections.categorias ? "xl:col-span-7" : "xl:col-span-12"
+              )}
+            >
+              <DashboardEvolutionSection
+                dashboard={dashboard}
+                chartMonth={chartMonth}
+                onChartMonthChange={setChartMonth}
+                format={format}
+              />
+            </div>
+          ) : null}
 
-      {sections.categorias ? (
-        <DashboardCategoriesSection
-          categories={dashboard.categories}
-          hidden={hiddenSet}
-          categoryMode={categoryMode}
-          onToggleMode={() =>
-            setCategoryMode((m) => (m === "expense" ? "income" : "expense"))
-          }
-          onToggleHidden={toggleCategoryHidden}
-          onGoCategory={(name) =>
-            goTransactions({
-              month:
-                period.type === "month"
-                  ? (period.month ?? thisMonth)
-                  : thisMonth,
-              categoryName: name,
-            })
-          }
-          format={format}
-        />
-      ) : null}
+          {sections.categorias ? (
+            <div
+              className={cn(
+                "min-w-0",
+                sections.resumen ? "xl:col-span-5" : "xl:col-span-12"
+              )}
+            >
+              <DashboardCategoriesSection
+                categories={dashboard.categories}
+                hidden={hiddenSet}
+                categoryMode={categoryMode}
+                onToggleMode={() =>
+                  setCategoryMode((m) =>
+                    m === "expense" ? "income" : "expense"
+                  )
+                }
+                onToggleHidden={toggleCategoryHidden}
+                onGoCategory={(name) =>
+                  goTransactions({
+                    month:
+                      period.type === "month"
+                        ? (period.month ?? thisMonth)
+                        : thisMonth,
+                    categoryName: name,
+                  })
+                }
+                format={format}
+              />
+            </div>
+          ) : null}
 
-      {sections.actividad ? (
-        <DashboardActivitySection
-          recent={dashboard.recent}
-          topExpenses={dashboard.topExpenses}
-          topIncomes={dashboard.topIncomes}
-          topMode={topMode}
-          onToggleTopMode={() =>
-            setTopMode((m) => (m === "expense" ? "income" : "expense"))
-          }
-          onSelectTransaction={(tx) =>
-            goTransactions({
-              accountId: tx.accountId,
-              month: tx.date.slice(0, 7),
-            })
-          }
-          formatNative={formatNative}
-          fmtDate={fmtDate}
-        />
-      ) : null}
+          {sections.actividad ? (
+            <div
+              className={cn(
+                "min-w-0",
+                sections.calendario ? "xl:col-span-6" : "xl:col-span-12"
+              )}
+            >
+              <DashboardActivitySection
+                recent={dashboard.recent}
+                topExpenses={dashboard.topExpenses}
+                topIncomes={dashboard.topIncomes}
+                topMode={topMode}
+                onToggleTopMode={() =>
+                  setTopMode((m) => (m === "expense" ? "income" : "expense"))
+                }
+                onSelectTransaction={(tx) =>
+                  goTransactions({
+                    accountId: tx.accountId,
+                    month: tx.date.slice(0, 7),
+                  })
+                }
+                formatNative={formatNative}
+                fmtDate={fmtDate}
+              />
+            </div>
+          ) : null}
 
-      {sections.calendario ? (
-        <DashboardCalendarSection
-          calendar={dashboard.calendar}
-          calendarMonth={calendarMonth}
-          onCalendarMonthChange={setCalendarMonth}
-          today={today}
-          format={format}
-          onSelectDay={(date) =>
-            goTransactions({ month: date.slice(0, 7), day: date })
-          }
-        />
+          {sections.calendario ? (
+            <div
+              className={cn(
+                "min-w-0",
+                sections.actividad ? "xl:col-span-6" : "xl:col-span-12"
+              )}
+            >
+              <DashboardCalendarSection
+                calendar={dashboard.calendar}
+                calendarMonth={calendarMonth}
+                onCalendarMonthChange={setCalendarMonth}
+                today={today}
+                format={format}
+                onSelectDay={(date) =>
+                  goTransactions({ month: date.slice(0, 7), day: date })
+                }
+              />
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       {sections.cuentas ? (

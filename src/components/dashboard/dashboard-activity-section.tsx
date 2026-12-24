@@ -76,9 +76,9 @@ export function DashboardActivitySection({
   const topList = topMode === "expense" ? topExpenses : topIncomes;
 
   return (
-    <Card className="gap-0 py-0">
-      <CardContent className="grid gap-0 p-0 lg:grid-cols-2">
-        <section className="p-4 md:p-5">
+    <Card className="h-full gap-0 py-0">
+      <CardContent className="grid gap-0 p-0 md:grid-cols-2">
+        <section className="min-w-0 p-4 md:p-5">
           <h2 className="font-heading mb-3 text-[15px] font-semibold">
             Actividad reciente
           </h2>
@@ -99,7 +99,7 @@ export function DashboardActivitySection({
           )}
         </section>
 
-        <section className="border-t p-4 md:p-5 lg:border-t-0 lg:border-l">
+        <section className="min-w-0 border-t p-4 md:border-t-0 md:border-l md:p-5">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="font-heading text-[15px] font-semibold">
               {topMode === "expense" ? "Mayores gastos" : "Mayores ingresos"}

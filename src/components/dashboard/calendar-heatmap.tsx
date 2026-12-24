@@ -1,21 +1,11 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { cn } from "cn";
 import type { CalendarInsights } from "@/lib/local/dashboard";
+import { HEAT_BUCKETS, heatBackground, heatBucket } from "@/lib/ui/heatmap";
 
-const HEAT_LEVELS = [0, 0.12, 0.24, 0.36, 0.48, 0.62, 0.78, 1];
-
-function intensityOf(amountMinor: number): number {
-  const amount = amountMinor / 100;
-  if (amount <= 0) return 0;
-  if (amount <= 250) return 1;
-  if (amount <= 500) return 2;
-  if (amount <= 1000) return 3;
-  if (amount <= 2000) return 4;
-  if (amount <= 3500) return 5;
-  if (amount <= 5000) return 6;
-  return 7;
-}
+const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 export function CalendarHeatmap({
   insights,
@@ -35,82 +25,98 @@ export function CalendarHeatmap({
     ...Array.from({ length: startOffset }, () => null),
     ...Array.from({ length: insights.daysInMonth }, (_, i) => i + 1),
   ];
+  const maxDailyMinor = Math.max(
+    0,
+    ...Object.values(insights.dailyExpenseMinor)
+  );
   const maxWeekday = Math.max(
     ...insights.weekdayAvgs.map((w) => w.amountMinor),
     1
   );
 
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="text-muted-foreground mb-2 grid grid-cols-7 gap-1 text-center text-[11px] font-medium">
-          {["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map((d) => (
+    <div className="grid gap-5 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] md:gap-6 2xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+      <div className="min-w-0">
+        <div className="text-muted-foreground grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium">
+          {WEEKDAYS.map((d) => (
             <span key={d}>{d}</span>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1">
+        <div className="mt-1.5 grid grid-cols-7 gap-1.5">
           {cells.map((day, i) => {
-            if (day === null)
-              return <div key={`empty-${i}`} className="size-9" />;
+            if (day === null) {
+              return (
+                <div
+                  key={`empty-${i}`}
+                  aria-hidden="true"
+                  className="aspect-square"
+                />
+              );
+            }
             const amount = insights.dailyExpenseMinor[day] ?? 0;
-            const level = intensityOf(amount);
+            const bucket = heatBucket(amount, maxDailyMinor);
             const date = `${insights.month}-${String(day).padStart(2, "0")}`;
             const isToday = date === today;
+            const interactive = amount > 0 && Boolean(onSelectDay);
+            const detail =
+              amount > 0
+                ? `${date}: ${format(amount)} en gastos`
+                : `${date}: sin gastos`;
+
             return (
               <button
                 key={date}
                 type="button"
-                disabled={amount <= 0 || !onSelectDay}
+                disabled={!interactive}
                 onClick={() => onSelectDay?.(date)}
-                title={
+                title={detail}
+                aria-label={interactive ? `${detail}. Ver movimientos` : detail}
+                aria-current={isToday ? "date" : undefined}
+                className={cn(
+                  "focus-visible:ring-ring relative flex aspect-square w-full min-w-0 items-center justify-center rounded-md text-[11px] tabular-nums transition-[box-shadow,filter] duration-100 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none",
                   amount > 0
-                    ? `${date}: ${format(amount)} en gastos`
-                    : `${date}: sin gastos`
-                }
-                className="flex size-9 items-center justify-center rounded-md border text-xs tabular-nums transition-colors disabled:cursor-default"
-                style={{
-                  borderColor: isToday ? "var(--ring)" : "var(--border)",
-                  backgroundColor:
-                    level === 0
-                      ? "var(--muted)"
-                      : `color-mix(in oklab, var(--primary) ${Math.round(HEAT_LEVELS[level] * 100)}%, var(--card))`,
-                  color:
-                    level >= 5
-                      ? "var(--primary-foreground)"
-                      : "var(--foreground)",
-                }}
+                    ? "text-foreground font-medium"
+                    : "text-muted-foreground",
+                  interactive
+                    ? "cursor-pointer hover:z-10 hover:brightness-95"
+                    : "cursor-default",
+                  bucket === 5 && "font-semibold",
+                  isToday && "ring-ring ring-offset-card ring-2 ring-offset-2"
+                )}
+                style={{ backgroundColor: heatBackground(bucket) }}
               >
                 {day}
               </button>
             );
           })}
         </div>
-        <div className="text-muted-foreground mt-3 flex items-center justify-between text-[10px]">
+        <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]">
           <span>Menos gastos</span>
-          <div className="flex items-center gap-1">
-            {HEAT_LEVELS.map((alpha, i) => (
+          <span className="flex items-center gap-1" aria-hidden="true">
+            {HEAT_BUCKETS.map((bucket) => (
               <span
-                key={i}
-                className="size-3 rounded-sm border"
-                style={{
-                  borderColor: "var(--border)",
-                  backgroundColor:
-                    i === 0
-                      ? "var(--muted)"
-                      : `color-mix(in oklab, var(--primary) ${Math.round(alpha * 100)}%, var(--card))`,
-                }}
+                key={bucket}
+                className="size-3.5 rounded-[4px]"
+                style={{ backgroundColor: heatBackground(bucket) }}
               />
             ))}
-          </div>
+          </span>
           <span>Más gastos</span>
+          {maxDailyMinor > 0 ? (
+            <span className="ml-auto tabular-nums">
+              Máx. {format(maxDailyMinor)}/día
+            </span>
+          ) : null}
         </div>
       </div>
 
-      <div className="space-y-4 border-t pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="min-w-0 space-y-4 border-t pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="text-muted-foreground text-xs">Gasto del mes</p>
-            <p className="text-xl font-semibold tabular-nums">
+            <p className="text-muted-foreground text-[10px] font-medium tracking-[0.08em] uppercase">
+              Gasto del mes
+            </p>
+            <p className="font-heading text-2xl leading-tight font-semibold tabular-nums">
               {format(insights.totalSpendMinor)}
             </p>
           </div>
@@ -125,9 +131,9 @@ export function CalendarHeatmap({
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex justify-between text-xs">
+          <div className="flex justify-between gap-2 text-xs">
             <span className="text-muted-foreground">Al ritmo actual</span>
-            <span className="tabular-nums">
+            <span className="text-right tabular-nums">
               Día {insights.daysElapsed} de {insights.daysInMonth} ·{" "}
               {insights.pctElapsed.toFixed(0)}%
             </span>
@@ -137,7 +143,7 @@ export function CalendarHeatmap({
               className="h-full rounded-full"
               style={{
                 width: `${Math.min(insights.pctElapsed, 100)}%`,
-                backgroundColor: "var(--primary)",
+                backgroundColor: "var(--chart-1)",
               }}
             />
           </div>
@@ -156,7 +162,7 @@ export function CalendarHeatmap({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 text-xs lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
           {[
             {
               label: "Hoy / promedio",
@@ -189,22 +195,28 @@ export function CalendarHeatmap({
               sub: "",
             },
           ].map((m) => (
-            <div key={m.label} className="bg-muted/50 rounded-lg p-2">
-              <p className="text-muted-foreground">{m.label}</p>
-              <p className="text-sm font-semibold tabular-nums">{m.value}</p>
-              {m.sub ? <p className="text-muted-foreground">{m.sub}</p> : null}
+            <div key={m.label} className="bg-muted/50 rounded-md px-2.5 py-2">
+              <p className="text-muted-foreground text-[11px]">{m.label}</p>
+              <p className="text-[13px] font-semibold tabular-nums">
+                {m.value}
+              </p>
+              {m.sub ? (
+                <p className="text-muted-foreground text-[10px]">{m.sub}</p>
+              ) : null}
             </div>
           ))}
         </div>
 
         <div className="space-y-1.5">
-          <p className="text-muted-foreground text-xs font-medium">
+          <p className="text-muted-foreground text-[10px] font-medium tracking-[0.08em] uppercase">
             Patrón semanal (promedio por gasto)
           </p>
           {insights.weekdayAvgs.map((w) => (
             <div key={w.name} className="flex items-center gap-2 text-xs">
-              <span className="text-muted-foreground w-7">{w.name}</span>
-              <div className="bg-muted h-2 flex-1 overflow-hidden rounded-full">
+              <span className="text-muted-foreground w-7 shrink-0">
+                {w.name}
+              </span>
+              <div className="bg-muted h-2 min-w-0 flex-1 overflow-hidden rounded-full">
                 <div
                   className="h-full rounded-full"
                   style={{
@@ -213,7 +225,7 @@ export function CalendarHeatmap({
                   }}
                 />
               </div>
-              <span className="w-20 text-right tabular-nums">
+              <span className="w-20 shrink-0 text-right tabular-nums">
                 {w.amountMinor > 0 ? format(w.amountMinor) : "—"}
               </span>
             </div>
