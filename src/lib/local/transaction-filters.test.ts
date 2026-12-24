@@ -14,7 +14,6 @@ import {
   groupTransactionsByPeriod,
   nextTransactionSort,
   operatorsForColumn,
-  shouldShowFiltersInitially,
   sortTransactions,
   type TransactionColumnFilterOperator,
   type TransactionFilterColumn,
@@ -214,10 +213,6 @@ describe("transaction view helpers", () => {
       includeExcluded: false,
       showFuture: false,
     });
-    expect(shouldShowFiltersInitially({ day: "2026-12-10" })).toBe(true);
-    expect(shouldShowFiltersInitially({ tag: "Oculto" })).toBe(true);
-    expect(shouldShowFiltersInitially({})).toBe(false);
-
     const reset = createResetTransactionFilters("2026-12", true);
     expect(reset).toMatchObject({
       mode: "month",

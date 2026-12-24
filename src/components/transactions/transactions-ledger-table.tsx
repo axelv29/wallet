@@ -206,7 +206,10 @@ export function TransactionsLedgerTable({
   }
 
   return (
-    <Table>
+    <Table
+      containerClassName="min-h-0 flex-1 overflow-auto"
+      className="min-w-[960px]"
+    >
       <TableHeader>
         <TableRow>
           <TableHead className="w-8">
@@ -271,7 +274,7 @@ export function TransactionsLedgerTable({
             ))
           : rows.map(renderRow)}
       </TableBody>
-      <TableFooter>
+      <TableFooter className="bg-card/95 sticky bottom-0 z-10 backdrop-blur">
         <TableRow>
           <TableCell />
           {columns.showColDate !== false ? <TableCell /> : null}

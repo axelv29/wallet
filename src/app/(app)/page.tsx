@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function MonthPage() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8">
+    <div className="flex w-full flex-col gap-5 p-4 pb-24 md:gap-6 md:p-6 md:pb-8 xl:p-8">
       <DashboardView />
     </div>
   );

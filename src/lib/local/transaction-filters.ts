@@ -275,19 +275,6 @@ export function createResetTransactionFilters(
   return createTransactionViewFilters({ todayMonth, showFuture });
 }
 
-export function shouldShowFiltersInitially(
-  initial?: TransactionInitialFilters
-): boolean {
-  return Boolean(
-    initial?.accountId ||
-    initial?.categoryName ||
-    initial?.tag ||
-    initial?.day ||
-    initial?.month ||
-    initial?.search
-  );
-}
-
 export function countActiveFilters(
   filters: TransactionViewFilters,
   todayMonth: string

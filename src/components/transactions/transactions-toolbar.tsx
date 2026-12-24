@@ -58,7 +58,7 @@ export function TransactionsToolbar({
         <Input
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Buscar beneficiario, nota, etiqueta..."
+          placeholder="Buscar movimientos..."
           className="pl-8"
           aria-label="Buscar movimientos"
         />

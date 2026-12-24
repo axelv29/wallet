@@ -34,7 +34,6 @@ import {
   filterAndSortTransactions,
   groupTransactionsByPeriod,
   nextTransactionSort,
-  shouldShowFiltersInitially,
   type TransactionGroupMode,
   type TransactionInitialFilters,
   type TransactionViewFilters,
@@ -74,9 +73,7 @@ export function useTransactionsController(
       initial: effectiveInitial,
     })
   );
-  const [showFilters, setShowFilters] = useState(() =>
-    shouldShowFiltersInitially(effectiveInitial)
-  );
+  const [showFilters, setShowFilters] = useState(false);
   const initialSignature = JSON.stringify(initialFilters ?? {});
   const [syncedInitialSignature, setSyncedInitialSignature] =
     useState(initialSignature);
@@ -95,7 +92,7 @@ export function useTransactionsController(
         initial: nextInitial,
       })
     );
-    setShowFilters(shouldShowFiltersInitially(nextInitial));
+    setShowFilters(false);
   }
   const [syncedPeriod, setSyncedPeriod] = useState(period);
   if (syncedPeriod !== period) {

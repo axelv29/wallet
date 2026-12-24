@@ -90,10 +90,9 @@ export function TransactionsView({
   } = useTransactionsController(initialFilters);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <PageHeader
         title="Movimientos"
-        description="Registrá, filtrá y organizá todos tus ingresos y gastos"
         actions={
           <>
             <Button variant="outline" onClick={() => setImportOpen(true)}>
@@ -166,19 +165,21 @@ export function TransactionsView({
       ) : null}
 
       {result.rows.length === 0 ? (
-        <EmptyState
-          icon={Search}
-          title="No hay movimientos para este filtro"
-          description="Ajustá los filtros o registrá un nuevo movimiento para empezar."
-          action={
-            <Button onClick={() => openCreate()}>
-              <Plus className="size-4" /> Nuevo movimiento
-            </Button>
-          }
-        />
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <EmptyState
+            icon={Search}
+            title="No hay movimientos para este filtro"
+            description="Ajustá los filtros o registrá un nuevo movimiento para empezar."
+            action={
+              <Button onClick={() => openCreate()}>
+                <Plus className="size-4" /> Nuevo movimiento
+              </Button>
+            }
+          />
+        </div>
       ) : (
         <>
-          <Card className="hidden overflow-hidden md:block">
+          <Card className="hidden min-h-0 flex-1 flex-col gap-0 overflow-hidden py-0 lg:flex">
             <TransactionsLedgerTable
               rows={result.rows}
               groups={groups}

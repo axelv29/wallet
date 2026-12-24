@@ -17,7 +17,7 @@ export default async function TransactionsPage({
     typeof params[key] === "string" ? (params[key] as string) : undefined;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8">
+    <div className="flex w-full flex-col gap-4 p-4 pb-24 md:p-6 md:pb-24 lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:pb-8 xl:px-8">
       <TransactionsView
         initialFilters={
           {

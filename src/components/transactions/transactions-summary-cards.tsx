@@ -1,7 +1,5 @@
 "use client";
 
-import { Card, CardContent } from "@/components/ui/card";
-
 export function TransactionsSummaryCards({
   netWorthMinor,
   projectedMinor,
@@ -15,46 +13,46 @@ export function TransactionsSummaryCards({
   expenseMinor: number;
   format: (minor: number) => string;
 }) {
+  const items = [
+    { label: "Patrimonio", value: format(netWorthMinor), tone: "default" },
+    {
+      label: "Cobertura proyectada",
+      value: format(projectedMinor),
+      tone: "default",
+    },
+    {
+      label: "Ingresos del filtro",
+      value: format(incomeMinor),
+      tone: "positive",
+    },
+    {
+      label: "Gastos del filtro",
+      value: format(-expenseMinor),
+      tone: "default",
+    },
+  ] as const;
+
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <Card>
-        <CardContent className="flex flex-col gap-1 py-3">
-          <span className="text-muted-foreground text-xs">Patrimonio</span>
-          <span className="text-lg font-semibold tabular-nums">
-            {format(netWorthMinor)}
+    <div className="bg-border/60 shadow-card grid grid-cols-2 gap-px overflow-hidden rounded-lg lg:grid-cols-4">
+      {items.map((item) => (
+        <div
+          key={item.label}
+          className="bg-card flex flex-col gap-0.5 px-4 py-3"
+        >
+          <span className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+            {item.label}
           </span>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="flex flex-col gap-1 py-3">
-          <span className="text-muted-foreground text-xs">
-            Cobertura proyectada
+          <span
+            className={
+              item.tone === "positive"
+                ? "text-success font-heading text-lg font-semibold tabular-nums"
+                : "font-heading text-lg font-semibold tabular-nums"
+            }
+          >
+            {item.value}
           </span>
-          <span className="text-lg font-semibold tabular-nums">
-            {format(projectedMinor)}
-          </span>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="flex flex-col gap-1 py-3">
-          <span className="text-muted-foreground text-xs">
-            Ingresos del filtro
-          </span>
-          <span className="text-success text-lg font-semibold tabular-nums">
-            {format(incomeMinor)}
-          </span>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="flex flex-col gap-1 py-3">
-          <span className="text-muted-foreground text-xs">
-            Gastos del filtro
-          </span>
-          <span className="text-lg font-semibold tabular-nums">
-            {format(-expenseMinor)}
-          </span>
-        </CardContent>
-      </Card>
+        </div>
+      ))}
     </div>
   );
 }
