@@ -193,14 +193,7 @@ export function SidebarAccounts({ onNavigate }: { onNavigate?: () => void }) {
                                 ) : null}
                               </span>
                               {showBalances ? (
-                                <span
-                                  className={cn(
-                                    "shrink-0 text-xs tabular-nums",
-                                    balanceMinor < 0
-                                      ? "text-destructive"
-                                      : "text-muted-foreground"
-                                  )}
-                                >
+                                <span className="shrink-0 text-xs tabular-nums">
                                   {formatAmount(
                                     balanceMinor,
                                     data.settings,
