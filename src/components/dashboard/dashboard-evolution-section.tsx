@@ -8,7 +8,7 @@ import { MonthPicker } from "@/components/ui/month-picker";
 import { addMonths } from "@/lib/local/credit-card";
 import type { DashboardResult } from "@/lib/local/dashboard";
 
-import { DashboardLineChart } from "./line-chart";
+import { DashboardEvolutionChart } from "./dashboard-evolution-chart";
 import { SavingsRing } from "./donut-chart";
 
 export function DashboardEvolutionSection({
@@ -52,15 +52,15 @@ export function DashboardEvolutionSection({
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="grid flex-1 gap-0 p-0 lg:grid-cols-[minmax(0,1fr)_220px] 2xl:grid-cols-[minmax(0,1fr)_240px]">
-        <div className="flex min-w-0 flex-col justify-center p-4 md:p-5">
-          <DashboardLineChart
+      <CardContent className="grid gap-0 p-0 lg:grid-cols-[minmax(0,1fr)_280px] 2xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 p-4 pt-0 md:p-5 md:pt-0">
+          <DashboardEvolutionChart
             points={dashboard.monthlySeries}
             format={format}
           />
         </div>
-        <div className="flex flex-col justify-center border-t p-4 md:p-5 lg:border-t-0 lg:border-l">
-          <p className="text-muted-foreground mb-3 text-[10px] font-medium tracking-[0.08em] uppercase">
+        <div className="flex flex-col justify-center border-t p-4 pt-4 md:p-5 md:pt-4 lg:border-t-0 lg:border-l lg:pt-0">
+          <p className="text-muted-foreground mb-3 text-xs font-medium">
             Ahorro del período
           </p>
           <SavingsRing

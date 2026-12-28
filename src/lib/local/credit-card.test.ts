@@ -66,18 +66,20 @@ describe("credit card cycles", () => {
     expect(() => addMonths("2026-13", 1)).toThrow(RangeError);
   });
 
-  it("asigna el período de cierre según día de cierre", () => {
+  it("asigna el período de cierre según día hábil de cierre", () => {
     expect(isCreditCard(card)).toBe(true);
     expect(getClosingPeriodKey("2026-12-05", card)).toBe("2026-12");
-    expect(getClosingPeriodKey("2026-12-06", card)).toBe("2027-01");
+    expect(getClosingPeriodKey("2026-12-07", card)).toBe("2026-12");
+    expect(getClosingPeriodKey("2026-12-08", card)).toBe("2027-01");
     expect(getClosingPeriodKey("2026-01-31", card)).toBe("2026-02");
   });
 
-  it("deriva cierre y vencimiento con día tope del mes", () => {
+  it("deriva cierre y vencimiento ajustados a día hábil", () => {
+    // Dic 2026: el 5 es sábado (cierra el 7) y el 20 es domingo (vence el 21).
     expect(getCardSchedule(card, "2026-12")).toEqual({
       period: "2026-12",
-      closingDate: "2026-12-05",
-      dueDate: "2026-12-20",
+      closingDate: "2026-12-07",
+      dueDate: "2026-12-21",
     });
     const tight = { ...card, cardClosingDay: 25, cardDueDay: 5 };
     expect(getCardSchedule(tight, "2026-12")).toEqual({
@@ -85,8 +87,23 @@ describe("credit card cycles", () => {
       closingDate: "2026-12-25",
       dueDate: "2027-01-05",
     });
+    // Feb 2026: el 28 es sábado; el cierre 31 se corre al lunes 2 de marzo.
     const feb = { ...card, cardClosingDay: 31, cardDueDay: 28 };
-    expect(getCardSchedule(feb, "2026-02")?.closingDate).toBe("2026-02-28");
+    expect(getCardSchedule(feb, "2026-02")).toEqual({
+      period: "2026-02",
+      closingDate: "2026-03-02",
+      dueDate: "2026-03-30",
+    });
+    expect(getClosingPeriodKey("2026-03-01", feb)).toBe("2026-02");
+    expect(getClosingPeriodKey("2026-03-02", feb)).toBe("2026-02");
+    expect(getClosingPeriodKey("2026-03-03", feb)).toBe("2026-03");
+    // Si el vencimiento resuelto queda antes o igual al cierre, pasa al mes siguiente.
+    const sameDay = { ...card, cardClosingDay: 30, cardDueDay: 31 };
+    expect(getCardSchedule(sameDay, "2026-02")).toEqual({
+      period: "2026-02",
+      closingDate: "2026-03-02",
+      dueDate: "2026-03-31",
+    });
     expect(listCardSchedule(card, "2026-12", 3).map((s) => s.period)).toEqual([
       "2026-10",
       "2026-11",
@@ -97,7 +114,7 @@ describe("credit card cycles", () => {
   it("totaliza consumos del ciclo y exclude pagos, excluidos, categorías e hijos de split", () => {
     const txs = [
       tx({ date: "2026-12-01", amountMinor: -10000 }),
-      tx({ date: "2026-12-07", amountMinor: -5000 }), // período 2027-01
+      tx({ date: "2026-12-08", amountMinor: -5000 }), // período 2027-01
       tx({ date: "2026-12-03", amountMinor: 10000, tags: [CARD_PAYMENT_TAG] }),
       tx({ date: "2026-12-02", amountMinor: -3000, excluded: true }),
       tx({

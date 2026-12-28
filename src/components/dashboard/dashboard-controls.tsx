@@ -58,10 +58,7 @@ export function DashboardControls({
           )
         }
       >
-        <SelectTrigger
-          className="bg-card shadow-card w-[170px]"
-          aria-label="Período"
-        >
+        <SelectTrigger className="bg-card w-[170px]" aria-label="Período">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -107,7 +104,7 @@ export function DashboardControls({
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="shadow-card">
+          <Button variant="outline" size="sm">
             <WalletIcon data-icon="inline-start" />
             {selectedAccounts.length === 0
               ? "Todas las cuentas"

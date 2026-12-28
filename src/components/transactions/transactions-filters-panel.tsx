@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MonthPicker } from "@/components/ui/month-picker";
@@ -38,7 +39,7 @@ export function TransactionsFiltersPanel({
   onShowFutureChange: (value: boolean) => void;
 }) {
   return (
-    <div className="bg-card shadow-card flex flex-col gap-4 rounded-lg p-4">
+    <div className="bg-card shadow-card flex flex-col gap-4 rounded-xl border p-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6">
         <div className="grid gap-2">
           <Label>Período</Label>
@@ -95,14 +96,32 @@ export function TransactionsFiltersPanel({
         <div className="grid gap-2">
           <Label>Cuenta</Label>
           <Select
-            value={filters.accountId || "all"}
-            onValueChange={(v) => onPatch({ accountId: v === "all" ? "" : v })}
+            value={
+              filters.accountId ||
+              (filters.accountIds?.length || filters.accountTypes?.length
+                ? "__filtered__"
+                : "all")
+            }
+            onValueChange={(v) => {
+              if (v === "__filtered__") return;
+              onPatch({
+                accountId: v === "all" ? "" : v,
+                accountIds: [],
+                accountTypes: [],
+                receivablesOnly: false,
+              });
+            }}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todas</SelectItem>
+              {filters.accountIds?.length || filters.accountTypes?.length ? (
+                <SelectItem value="__filtered__">
+                  Varias (desde el menú lateral)
+                </SelectItem>
+              ) : null}
               {accounts.map((account) => (
                 <SelectItem key={account.id} value={account.id}>
                   {account.name}
@@ -170,7 +189,7 @@ export function TransactionsFiltersPanel({
           </Select>
         </div>
         <div className="bg-muted/40 flex items-center justify-between rounded-md px-2.5 py-1.5">
-          <Label htmlFor="filter-excluded" className="text-[13px] font-normal">
+          <Label htmlFor="filter-excluded" className="text-sm font-normal">
             Incluir excluidos
           </Label>
           <Switch
@@ -180,7 +199,7 @@ export function TransactionsFiltersPanel({
           />
         </div>
         <div className="bg-muted/40 flex items-center justify-between rounded-md px-2.5 py-1.5">
-          <Label htmlFor="filter-future" className="text-[13px] font-normal">
+          <Label htmlFor="filter-future" className="text-sm font-normal">
             Mostrar cuotas futuras
           </Label>
           <Switch
@@ -195,6 +214,72 @@ export function TransactionsFiltersPanel({
           </Button>
         </div>
       </div>
+      {filters.accountIds?.length ||
+      filters.accountTypes?.length ||
+      filters.receivablesOnly ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground text-xs">
+            Filtros de cuenta activos:
+          </span>
+          {filters.receivablesOnly ? (
+            <Badge variant="secondary" className="gap-1">
+              Por cobrar
+              <button
+                type="button"
+                onClick={() =>
+                  onPatch({ receivablesOnly: false, mode: "month" })
+                }
+                aria-label="Quitar filtro por cobrar"
+                className="hover:text-destructive"
+              >
+                <X className="size-3" />
+              </button>
+            </Badge>
+          ) : null}
+          {filters.accountTypes?.map((key) => (
+            <Badge key={key} variant="secondary" className="gap-1">
+              {key === "liquid"
+                ? "Líquidas"
+                : key === "credit_card"
+                  ? "Tarjetas de crédito"
+                  : key.replace(/^custom:/, "")}
+              <button
+                type="button"
+                onClick={() =>
+                  onPatch({
+                    accountTypes: filters.accountTypes?.filter(
+                      (item) => item !== key
+                    ),
+                  })
+                }
+                aria-label={`Quitar filtro de tipo ${key}`}
+                className="hover:text-destructive"
+              >
+                <X className="size-3" />
+              </button>
+            </Badge>
+          ))}
+          {filters.accountIds?.map((id) => (
+            <Badge key={id} variant="secondary" className="gap-1">
+              {accounts.find((account) => account.id === id)?.name ?? id}
+              <button
+                type="button"
+                onClick={() =>
+                  onPatch({
+                    accountIds: filters.accountIds?.filter(
+                      (item) => item !== id
+                    ),
+                  })
+                }
+                aria-label="Quitar cuenta del filtro"
+                className="hover:text-destructive"
+              >
+                <X className="size-3" />
+              </button>
+            </Badge>
+          ))}
+        </div>
+      ) : null}
       <TransactionsColumnFilters filters={filters} onPatch={onPatch} />
     </div>
   );

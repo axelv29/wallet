@@ -1,11 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeftRight, FileSpreadsheet, Plus, Search } from "lucide-react";
+import {
+  ArrowLeftRight,
+  FileSpreadsheet,
+  Plus,
+  Search,
+  Wallet,
+} from "lucide-react";
 
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { BulkCategoryDialog } from "./bulk-category-dialog";
+import { BulkEditDialog } from "./bulk-edit-dialog";
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
 import { ImportStatementDialog } from "./import-statement-dialog";
 import { InstallmentsDialog } from "./installments-dialog";
@@ -50,6 +57,8 @@ export function TransactionsView({
     setConfirmDeleteIds,
     bulkCategoryOpen,
     setBulkCategoryOpen,
+    bulkEditOpen,
+    setBulkEditOpen,
     bulkTagOpen,
     setBulkTagOpen,
     bulkCategory,
@@ -64,6 +73,9 @@ export function TransactionsView({
     result,
     groups,
     accountsById,
+    activeAccounts,
+    closingCard,
+    closingRows,
     tagColors,
     columns,
     filterCount,
@@ -85,9 +97,38 @@ export function TransactionsView({
     bulkToggleExcluded,
     applyBulkCategory,
     applyBulkTag,
+    applyBulkEdition,
     formatTxAmount,
+    formatClosingAmount,
     formatNet,
   } = useTransactionsController(initialFilters);
+  const viewPrefs = data.settings.viewPrefs;
+  const showImportButton = viewPrefs.showImportBtn !== false;
+  const showFilterButton = viewPrefs.showFilterBtn !== false;
+  const singleAccountFilterId =
+    filters.accountId ||
+    (filters.accountIds?.length === 1 ? filters.accountIds[0] : "");
+  const filteredAccount = singleAccountFilterId
+    ? accountsById.get(singleAccountFilterId)
+    : undefined;
+  const filteredAccountHasTransactions = filteredAccount
+    ? data.transactions.some((tx) => tx.accountId === filteredAccount.id)
+    : false;
+
+  function showAllAccountMovements() {
+    patchFilters({
+      mode: "all",
+      month: undefined,
+      from: "",
+      to: "",
+      search: "",
+      categoryName: "",
+      tag: "",
+      sign: "all",
+      receivablesOnly: false,
+      columnFilters: [],
+    });
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -95,9 +136,11 @@ export function TransactionsView({
         title="Movimientos"
         actions={
           <>
-            <Button variant="outline" onClick={() => setImportOpen(true)}>
-              <FileSpreadsheet className="size-4" /> Importar
-            </Button>
+            {showImportButton ? (
+              <Button variant="outline" onClick={() => setImportOpen(true)}>
+                <FileSpreadsheet className="size-4" /> Importar
+              </Button>
+            ) : null}
             <Button variant="outline" onClick={() => setTransferOpen(true)}>
               <ArrowLeftRight className="size-4" /> Transferir
             </Button>
@@ -127,6 +170,7 @@ export function TransactionsView({
         groupBy={groupBy}
         onGroupByChange={setGroupBy}
         rowCount={result.rows.length}
+        showFilterButton={showFilterButton}
       />
 
       {showFilters ? (
@@ -146,6 +190,7 @@ export function TransactionsView({
         <TransactionsBulkBar
           selectedCount={selected.length}
           onToggleExcluded={bulkToggleExcluded}
+          onOpenEdit={() => setBulkEditOpen(true)}
           onOpenCategory={() => setBulkCategoryOpen(true)}
           tagOpen={bulkTagOpen}
           onTagOpenChange={setBulkTagOpen}
@@ -166,16 +211,44 @@ export function TransactionsView({
 
       {result.rows.length === 0 ? (
         <div className="flex min-h-0 flex-1 items-center justify-center">
-          <EmptyState
-            icon={Search}
-            title="No hay movimientos para este filtro"
-            description="Ajustá los filtros o registrá un nuevo movimiento para empezar."
-            action={
-              <Button onClick={() => openCreate()}>
-                <Plus className="size-4" /> Nuevo movimiento
-              </Button>
-            }
-          />
+          {filteredAccount ? (
+            <EmptyState
+              icon={Wallet}
+              title={`Sin movimientos en «${filteredAccount.name}»`}
+              description={
+                filteredAccountHasTransactions
+                  ? "Esta cuenta tiene movimientos, pero ninguno coincide con el período o los filtros actuales."
+                  : "Todavía no hay movimientos registrados en esta cuenta."
+              }
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    onClick={() =>
+                      openCreate({ accountId: filteredAccount.id })
+                    }
+                  >
+                    <Plus className="size-4" /> Nuevo movimiento
+                  </Button>
+                  {filteredAccountHasTransactions ? (
+                    <Button variant="outline" onClick={showAllAccountMovements}>
+                      Ver todos los movimientos
+                    </Button>
+                  ) : null}
+                </div>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={Search}
+              title="No hay movimientos para este filtro"
+              description="Ajustá los filtros o registrá un nuevo movimiento para empezar."
+              action={
+                <Button onClick={() => openCreate()}>
+                  <Plus className="size-4" /> Nuevo movimiento
+                </Button>
+              }
+            />
+          )}
         </div>
       ) : (
         <>
@@ -197,6 +270,8 @@ export function TransactionsView({
               onToggleGroupSelect={toggleGroupSelect}
               computeGroupNet={computeGroupNet}
               tagColors={tagColors}
+              accounts={activeAccounts}
+              tags={data.tags}
               accountsById={accountsById}
               formatTxAmount={formatTxAmount}
               formatNet={formatNet}
@@ -206,6 +281,10 @@ export function TransactionsView({
               categorySuggestions={data.categories.map(
                 (category) => category.name
               )}
+              showClosingRows={viewPrefs.showClosingRows !== false}
+              showClosingPeriod={Boolean(closingCard)}
+              closingRows={closingRows}
+              formatClosingAmount={formatClosingAmount}
             />
           </Card>
 
@@ -254,6 +333,23 @@ export function TransactionsView({
         }}
         transaction={installmentsTx}
         onEditTransaction={openEdit}
+      />
+
+      <BulkEditDialog
+        key={bulkEditOpen ? "bulk-edit-open" : "bulk-edit-closed"}
+        open={bulkEditOpen}
+        onOpenChange={setBulkEditOpen}
+        selectedCount={selected.length}
+        accounts={activeAccounts}
+        categories={data.categories}
+        tags={data.tags}
+        settings={data.settings}
+        defaultAccountId={
+          accountsById.get(
+            result.rows.find((tx) => selected.includes(tx.id))?.accountId ?? ""
+          )?.id
+        }
+        onApply={applyBulkEdition}
       />
 
       <BulkCategoryDialog

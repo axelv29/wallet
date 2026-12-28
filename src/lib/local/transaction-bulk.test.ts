@@ -4,6 +4,7 @@ import { DEFAULT_TAG_COLOR } from "@/lib/design/palette";
 import {
   addTagToSelection,
   allSelectionExcluded,
+  applyBulkEdit,
   applyCategoryToSelection,
   ensureTag,
   nextSelectAll,
@@ -111,5 +112,89 @@ describe("group selection", () => {
     expect(toggleSelectGroup(["a"], ["a", "b"])).toEqual(["a", "b"]);
     expect(toggleSelectGroup(["x", "a", "b"], ["a", "b"])).toEqual(["x"]);
     expect(toggleSelectGroup([], [])).toEqual([]);
+  });
+});
+
+describe("applyBulkEdit", () => {
+  it("applies only defined fields to selected rows", () => {
+    const a = makeTx({
+      closingPeriod: "2026-12",
+      amountExpression: "10+5",
+    });
+    const b = makeTx();
+    const nextAccountId = "22222222-2222-4222-8222-222222222222";
+    const result = applyBulkEdit(
+      [a, b],
+      [a.id],
+      {
+        date: "2026-12-15",
+        accountId: nextAccountId,
+        payee: "  Nuevo  ",
+        categoryName: "  Ocio  ",
+        amountMinor: -2500,
+        notes: "  Nota  ",
+        tags: [" viaje ", "viaje", ""],
+      },
+      {
+        validAccountIds: [a.accountId, nextAccountId],
+        updatedAt: "2026-12-20T00:00:00.000Z",
+      }
+    );
+    expect(result[0]).toMatchObject({
+      date: "2026-12-15",
+      accountId: nextAccountId,
+      closingPeriod: null,
+      payee: "Nuevo",
+      categoryName: "Ocio",
+      amountMinor: -2500,
+      amountExpression: null,
+      notes: "Nota",
+      tags: ["viaje"],
+      updatedAt: "2026-12-20T00:00:00.000Z",
+    });
+    expect(result[1]).toBe(b);
+
+    const partial = applyBulkEdit(
+      [a, b],
+      [b.id],
+      { notes: "Solo nota" },
+      {
+        updatedAt: "2026-12-21T00:00:00.000Z",
+      }
+    );
+    expect(partial[1]).toMatchObject({
+      notes: "Solo nota",
+      payee: b.payee,
+      categoryName: b.categoryName,
+      tags: b.tags,
+    });
+    expect(partial[0]).toBe(a);
+  });
+
+  it("falls back to Sin asignar and rejects invalid or empty patches", () => {
+    const a = makeTx();
+    const fallback = applyBulkEdit([a], [a.id], { categoryName: "   " });
+    expect(fallback[0].categoryName).toBe("Sin asignar");
+    expect(fallback[0].payee).toBe(a.payee);
+    expect(applyBulkEdit([a], [], { notes: "x" })).toEqual([a]);
+    expect(applyBulkEdit([a], [a.id], {})).toEqual([a]);
+    expect(applyBulkEdit([a], [a.id], { date: "15/12/2026" })).toEqual([a]);
+    expect(applyBulkEdit([a], [a.id], { amountMinor: 0 })).toEqual([a]);
+    expect(applyBulkEdit([a], [a.id], { amountMinor: 10.5 })).toEqual([a]);
+    expect(
+      applyBulkEdit(
+        [a],
+        [a.id],
+        { accountId: "otra" },
+        { validAccountIds: [a.accountId] }
+      )
+    ).toEqual([a]);
+    expect(applyBulkEdit([a], [a.id], { payee: "x".repeat(201) })).toEqual([a]);
+    expect(applyBulkEdit([a], [a.id], { notes: "x".repeat(2001) })).toEqual([
+      a,
+    ]);
+    expect(
+      applyBulkEdit([a], [a.id], { categoryName: "x".repeat(121) })
+    ).toEqual([a]);
   });
 });

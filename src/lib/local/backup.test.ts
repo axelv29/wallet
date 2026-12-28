@@ -90,6 +90,8 @@ describe("importV1Backup", () => {
     expect(report.data.settings.currency).toBe("UYU");
     expect(report.data.settings.viewPrefs.showColNotes).toBe(false);
     expect(report.data.settings.viewPrefs.showColDate).toBe(true);
+    expect(report.data.settings.viewPrefs.showImportBtn).toBe(true);
+    expect(report.data.settings.viewPrefs.showFilterBtn).toBe(true);
 
     const brou = report.data.accounts.find((a) => a.name === "BROU");
     const visa = report.data.accounts.find((a) => a.name === "Visa");
@@ -133,6 +135,142 @@ describe("importV1Backup", () => {
     // 1 movimiento inválido + 2 duplicados por hash
     expect(merged.stats.skippedTransactions).toBe(3);
     expect(current.accounts).toHaveLength(0);
+  });
+
+  it("importa días de tarjeta desde default_schedule y card_schedule de v1", () => {
+    const report = importV1Backup(
+      {
+        version: 1,
+        accounts: [
+          {
+            id: "card-default",
+            name: "Visa Default",
+            type: "credit_card",
+            currency: "UYU",
+            balance: 0,
+            excluded: false,
+            default_schedule: {
+              active: true,
+              closing_day: 5,
+              due_offset: 15,
+              next_month: false,
+            },
+            card_schedule: {
+              "2026-12": {
+                closing: "2026-12-05",
+                due: "2026-12-20",
+              },
+              "2027-01": {
+                closing: "2027-01-05",
+                due: "2027-01-20",
+              },
+            },
+          },
+          {
+            id: "card-manual",
+            name: "Master Manual",
+            type: "credit_card",
+            currency: "UYU",
+            balance: 0,
+            excluded: false,
+            default_schedule: {
+              active: false,
+              closing_day: 20,
+              due_offset: 10,
+              next_month: false,
+            },
+            card_schedule: {
+              "2026-11": {
+                closing: "2026-11-25",
+                due: "2026-12-05",
+              },
+              "2026-12": {
+                closing: "2026-12-25",
+                due: "2027-01-05",
+              },
+            },
+          },
+        ],
+        transactions: [],
+      },
+      "replace"
+    );
+
+    const visa = report.data.accounts.find((a) => a.name === "Visa Default");
+    const master = report.data.accounts.find((a) => a.name === "Master Manual");
+    expect(visa?.cardClosingDay).toBe(5);
+    expect(visa?.cardDueDay).toBe(20);
+    expect(master?.cardClosingDay).toBe(25);
+    expect(master?.cardDueDay).toBe(5);
+    expect(report.warnings.some((w) => w.includes("Visa Default"))).toBe(false);
+    expect(report.warnings.some((w) => w.includes("Master Manual"))).toBe(true);
+  });
+
+  it("avisa cuando hay fechas manuales por período en v1", () => {
+    const report = importV1Backup(
+      {
+        version: 1,
+        accounts: [
+          {
+            id: "card-exception",
+            name: "Visa Excepción",
+            type: "credit_card",
+            currency: "UYU",
+            balance: 0,
+            excluded: false,
+            default_schedule: {
+              active: true,
+              closing_day: 5,
+              due_offset: 15,
+              next_month: false,
+            },
+            card_schedule: {
+              "2026-12": {
+                closing: "2026-12-05",
+                due: "2026-12-22",
+              },
+            },
+          },
+        ],
+        transactions: [],
+      },
+      "replace"
+    );
+    const card = report.data.accounts.find((a) => a.name === "Visa Excepción");
+    expect(card?.cardClosingDay).toBe(5);
+    expect(card?.cardDueDay).toBe(20);
+    expect(report.warnings.some((w) => w.includes("Visa Excepción"))).toBe(
+      true
+    );
+  });
+
+  it("conserva días de tarjeta al reimportar un backup v2", () => {
+    const report = importV1Backup(
+      {
+        version: 2,
+        accounts: [
+          {
+            id: "card-v2",
+            name: "Visa v2",
+            type: "credit_card",
+            customType: null,
+            currency: "UYU",
+            balanceMinor: 0,
+            excluded: false,
+            archivedAt: null,
+            cardClosingDay: 5,
+            cardDueDay: 15,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+          },
+        ],
+        transactions: [],
+      },
+      "replace"
+    );
+    const card = report.data.accounts.find((a) => a.name === "Visa v2");
+    expect(card?.cardClosingDay).toBe(5);
+    expect(card?.cardDueDay).toBe(15);
   });
 
   it("rechaza archivos que no son backup", () => {

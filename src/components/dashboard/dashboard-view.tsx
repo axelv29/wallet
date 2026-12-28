@@ -188,12 +188,7 @@ export function DashboardView() {
       {showSectionGrid ? (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
           {sections.resumen ? (
-            <div
-              className={cn(
-                "min-w-0",
-                sections.categorias ? "xl:col-span-7" : "xl:col-span-12"
-              )}
-            >
+            <div className="min-w-0 xl:col-span-12">
               <DashboardEvolutionSection
                 dashboard={dashboard}
                 chartMonth={chartMonth}
@@ -207,7 +202,7 @@ export function DashboardView() {
             <div
               className={cn(
                 "min-w-0",
-                sections.resumen ? "xl:col-span-5" : "xl:col-span-12"
+                sections.actividad ? "xl:col-span-6" : "xl:col-span-12"
               )}
             >
               <DashboardCategoriesSection
@@ -238,7 +233,7 @@ export function DashboardView() {
             <div
               className={cn(
                 "min-w-0",
-                sections.calendario ? "xl:col-span-6" : "xl:col-span-12"
+                sections.categorias ? "xl:col-span-6" : "xl:col-span-12"
               )}
             >
               <DashboardActivitySection
@@ -262,12 +257,7 @@ export function DashboardView() {
           ) : null}
 
           {sections.calendario ? (
-            <div
-              className={cn(
-                "min-w-0",
-                sections.actividad ? "xl:col-span-6" : "xl:col-span-12"
-              )}
-            >
+            <div className="min-w-0 xl:col-span-12">
               <DashboardCalendarSection
                 calendar={dashboard.calendar}
                 calendarMonth={calendarMonth}

@@ -1,3 +1,4 @@
+import { parseIsoDate, shiftToNextBusinessDay } from "@/lib/domain/calendar";
 import { monthSchema } from "@/lib/domain/schemas";
 import type { LocalAccount, LocalTransaction } from "./types";
 
@@ -49,6 +50,15 @@ function clampDay(month: string, day: number): string {
   return String(Math.min(day, daysInMonth(month))).padStart(2, "0");
 }
 
+/**
+ * Resuelve el día del mes al siguiente día hábil (lun-vie). Si el día no
+ * existe en el mes (ej. 31 en febrero), primero lo limita al último día.
+ */
+function resolveMonthBusinessDay(month: string, day: number): string {
+  const iso = `${month}-${clampDay(month, day)}`;
+  return shiftToNextBusinessDay(iso);
+}
+
 export function isCreditCard(account: LocalAccount): boolean {
   return (
     account.type === "credit_card" &&
@@ -58,21 +68,23 @@ export function isCreditCard(account: LocalAccount): boolean {
 }
 
 /**
- * Día de cierre = último día del ciclo. Movimiento en día <= closingDay
- * pertenece al ciclo de ese mes; después, al del mes siguiente.
- * Equivale a getClosingPeriodKey de v1 con card_schedule de días fijos.
+ * Cierre = día configurado ajustado al siguiente día hábil del mes del
+ * período. Un movimiento pertenece al primer cierre efectivo >= su fecha.
  */
 export function getClosingPeriodKey(
   date: string,
   account: LocalAccount
 ): string | null {
   if (!isCreditCard(account)) return null;
+  if (!parseIsoDate(date)) return null;
   const month = date.slice(0, 7);
   if (!monthSchema.safeParse(month).success) return null;
-  const day = Number(date.slice(8, 10));
-  return day <= (account.cardClosingDay as number)
-    ? month
-    : addMonths(month, 1);
+  const previousMonth = addMonths(month, -1);
+  const previousClosing = getCardSchedule(account, previousMonth)?.closingDate;
+  if (previousClosing && date <= previousClosing) return previousMonth;
+  const currentClosing = getCardSchedule(account, month)?.closingDate;
+  if (currentClosing && date <= currentClosing) return month;
+  return addMonths(month, 1);
 }
 
 export function getCardSchedule(
@@ -83,13 +95,16 @@ export function getCardSchedule(
   if (!monthSchema.safeParse(period).success) return null;
   const closingDay = account.cardClosingDay as number;
   const dueDay = account.cardDueDay as number;
-  const dueOff = dueDay <= closingDay ? 1 : 0;
-  const dueMonth = addMonths(period, dueOff);
-  return {
-    period,
-    closingDate: `${period}-${clampDay(period, closingDay)}`,
-    dueDate: `${dueMonth}-${clampDay(dueMonth, dueDay)}`,
-  };
+  const closingDate = resolveMonthBusinessDay(period, closingDay);
+  // Vence en el mismo mes del cierre si el día es posterior al de cierre;
+  // si no, en el mes siguiente. Ambos extremos se ajustan a día hábil.
+  let dueMonth = dueDay > closingDay ? period : addMonths(period, 1);
+  let dueDate = resolveMonthBusinessDay(dueMonth, dueDay);
+  for (let i = 0; i < 12 && dueDate <= closingDate; i++) {
+    dueMonth = addMonths(dueMonth, 1);
+    dueDate = resolveMonthBusinessDay(dueMonth, dueDay);
+  }
+  return { period, closingDate, dueDate };
 }
 
 /** Genera `count` períodos terminando en `endMonth` (o mes actual). */

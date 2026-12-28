@@ -5,31 +5,30 @@ import { FileSpreadsheet, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogCard,
+  DialogCardBody,
+  DialogCardError,
+  DialogCardFooter,
+  DialogCardHeader,
+} from "@/components/ui/dialog-card";
+import { FormField, FormSection, SwitchRow } from "@/components/ui/form-layout";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { formatAmount } from "@/lib/local/adapters";
 import { readStatementRows } from "@/lib/local/xlsx-reader";
+import {
+  IMPORT_SAMPLES,
+  getImportSample,
+  type ImportSampleId,
+} from "@/lib/local/import-samples";
 import {
   IMPORT_FIELDS,
   autoMapColumns,
   buildImportCandidates,
   commitStatementImport,
+  parseCsv,
   splitStatementRows,
   type ImportField,
   type StatementDateFormat,
@@ -70,6 +69,27 @@ export function ImportStatementDialog({
         })
       : { candidates: [], issues: [] };
 
+  const accountOptions = activeAccounts.map((item) => ({
+    value: item.id,
+    label: `${item.name} · ${item.currency}`,
+  }));
+  const dateFormatOptions = [
+    { value: "auto", label: "Automático" },
+    { value: "dd/mm/yyyy", label: "dd/mm/yyyy" },
+    { value: "dd/mm/yy", label: "dd/mm/yy" },
+    { value: "mm/dd/yyyy", label: "mm/dd/yyyy" },
+    { value: "yyyy-mm-dd", label: "yyyy-mm-dd" },
+  ];
+  const numberFormatOptions = [
+    { value: "auto", label: "Automático" },
+    { value: "es", label: "1.234,56" },
+    { value: "en", label: "1,234.56" },
+  ];
+  const fieldOptions = IMPORT_FIELDS.map((field) => ({
+    value: field.value,
+    label: field.label,
+  }));
+
   async function handleFile(file: File | undefined) {
     if (!file) return;
     setError(null);
@@ -95,6 +115,16 @@ export function ImportStatementDialog({
     } finally {
       setBusy(false);
     }
+  }
+
+  function loadSample(id: ImportSampleId) {
+    const sample = getImportSample(id);
+    const rows = parseCsv(sample.csv);
+    setError(null);
+    setRawRows(rows);
+    setFileName(sample.fileName);
+    const split = splitStatementRows(rows, hasHeader);
+    setMapping(autoMapColumns(split.headers));
   }
 
   function changeHasHeader(value: boolean) {
@@ -123,26 +153,28 @@ export function ImportStatementDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-4xl">
-        <DialogHeader>
-          <DialogTitle>Importar extracto CSV / Excel</DialogTitle>
-          <DialogDescription>
-            Importación determinista local: elegí el archivo, mapeá las
-            columnas, revisá la vista previa y confirmá. Los duplicados se
-            omiten por hash.
-          </DialogDescription>
-        </DialogHeader>
+      <DialogCard className="sm:max-w-4xl">
+        <DialogCardHeader
+          title="Importar extracto CSV / Excel"
+          description="Importación determinista local: elegí el archivo, mapeá las columnas, revisá la vista previa y confirmá. Los duplicados se omiten por hash."
+        />
+        {error ? <DialogCardError>{error}</DialogCardError> : null}
 
-        <div className="grid gap-4 py-2">
-          <div className="grid gap-2">
-            <Label htmlFor="statement-file">Archivo CSV, TSV, XLS o XLSX</Label>
-            <Input
-              id="statement-file"
-              type="file"
-              accept=".csv,.tsv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              disabled={busy}
-              onChange={(e) => handleFile(e.target.files?.[0])}
-            />
+        <DialogCardBody>
+          <FormSection title="Archivo">
+            <FormField
+              label="Archivo CSV, TSV, XLS o XLSX"
+              htmlFor="statement-file"
+              hint="Formatos soportados: .csv, .tsv, .xls y .xlsx."
+            >
+              <Input
+                id="statement-file"
+                type="file"
+                accept=".csv,.tsv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                disabled={busy}
+                onChange={(e) => handleFile(e.target.files?.[0])}
+              />
+            </FormField>
             {fileName ? (
               <p className="text-muted-foreground text-xs">
                 {fileName} · {rawRows.length} filas leídas
@@ -153,117 +185,102 @@ export function ImportStatementDialog({
                 Leyendo archivo...
               </p>
             ) : null}
-          </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-muted-foreground text-xs">
+                ¿No tenés un archivo a mano? Probá con un ejemplo:
+              </span>
+              {IMPORT_SAMPLES.map((sample) => (
+                <Button
+                  key={sample.id}
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => loadSample(sample.id)}
+                >
+                  {sample.label}
+                </Button>
+              ))}
+            </div>
+          </FormSection>
 
           {rawRows.length > 0 ? (
             <>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="grid gap-2">
-                  <Label>Cuenta destino</Label>
-                  <Select
-                    value={accountId}
-                    onValueChange={(value) => setAccountId(value)}
+              <FormSection title="Opciones">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <FormField label="Cuenta destino" htmlFor="statement-account">
+                    <SelectMenu
+                      id="statement-account"
+                      value={accountId}
+                      onChange={setAccountId}
+                      options={accountOptions}
+                      placeholder="Elegí cuenta"
+                    />
+                  </FormField>
+                  <FormField
+                    label="Formato de fecha"
+                    htmlFor="statement-date-format"
                   >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Elegí cuenta" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {activeAccounts.map((item) => (
-                        <SelectItem key={item.id} value={item.id}>
-                          {item.name} · {item.currency}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid gap-2">
-                  <Label>Formato de fecha</Label>
-                  <Select
-                    value={dateFormat}
-                    onValueChange={(value) =>
-                      setDateFormat(value as StatementDateFormat)
-                    }
+                    <SelectMenu
+                      id="statement-date-format"
+                      value={dateFormat}
+                      onChange={(value) =>
+                        setDateFormat(value as StatementDateFormat)
+                      }
+                      options={dateFormatOptions}
+                    />
+                  </FormField>
+                  <FormField
+                    label="Formato de números"
+                    htmlFor="statement-number-format"
                   >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="auto">Automático</SelectItem>
-                      <SelectItem value="dd/mm/yyyy">dd/mm/yyyy</SelectItem>
-                      <SelectItem value="dd/mm/yy">dd/mm/yy</SelectItem>
-                      <SelectItem value="mm/dd/yyyy">mm/dd/yyyy</SelectItem>
-                      <SelectItem value="yyyy-mm-dd">yyyy-mm-dd</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    <SelectMenu
+                      id="statement-number-format"
+                      value={numberFormat}
+                      onChange={(value) =>
+                        setNumberFormat(value as StatementNumberFormat)
+                      }
+                      options={numberFormatOptions}
+                    />
+                  </FormField>
                 </div>
-                <div className="grid gap-2">
-                  <Label>Formato de números</Label>
-                  <Select
-                    value={numberFormat}
-                    onValueChange={(value) =>
-                      setNumberFormat(value as StatementNumberFormat)
-                    }
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="auto">Automático</SelectItem>
-                      <SelectItem value="es">1.234,56</SelectItem>
-                      <SelectItem value="en">1,234.56</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2">
-                  <Label htmlFor="statement-header">
-                    Primera fila es encabezado
-                  </Label>
-                  <Switch
-                    id="statement-header"
-                    checked={hasHeader}
-                    onCheckedChange={changeHasHeader}
-                  />
-                </div>
-              </div>
+                <SwitchRow
+                  id="statement-header"
+                  label="Primera fila es encabezado"
+                  hint="Si la primera fila contiene los nombres de las columnas, se usa como encabezado."
+                  checked={hasHeader}
+                  onCheckedChange={changeHasHeader}
+                />
+              </FormSection>
 
               {parsed.headers.length > 0 ? (
-                <div className="flex flex-col gap-2">
-                  <Label>Mapeo de columnas</Label>
-                  <div className="overflow-x-auto rounded-lg border">
+                <FormSection
+                  title="Mapeo de columnas"
+                  hint="Asigná a qué campo del movimiento corresponde cada columna del archivo."
+                >
+                  <div className="border-border/60 overflow-x-auto rounded-lg border">
                     <table className="w-full min-w-[600px] text-xs">
                       <thead>
                         <tr>
                           {parsed.headers.map((header, index) => (
                             <th
                               key={`${header}-${index}`}
-                              className="bg-muted/40 min-w-36 border-r border-b p-2 text-left align-top font-medium last:border-r-0"
+                              className="bg-muted/40 border-border/60 min-w-36 border-r border-b p-2 text-left align-top font-medium last:border-r-0"
                             >
                               <div className="mb-1.5 max-w-40 truncate">
                                 {header}
                               </div>
-                              <Select
+                              <SelectMenu
                                 value={mapping[index] ?? "ignore"}
-                                onValueChange={(value) =>
+                                onChange={(value) =>
                                   setMapping((current) => ({
                                     ...current,
                                     [index]: value as ImportField,
                                   }))
                                 }
-                              >
-                                <SelectTrigger className="h-7 w-full text-xs">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {IMPORT_FIELDS.map((field) => (
-                                    <SelectItem
-                                      key={field.value}
-                                      value={field.value}
-                                    >
-                                      {field.label}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
+                                options={fieldOptions}
+                                className="h-7 px-2"
+                              />
                             </th>
                           ))}
                         </tr>
@@ -274,7 +291,7 @@ export function ImportStatementDialog({
                             {parsed.headers.map((_, c) => (
                               <td
                                 key={c}
-                                className="text-muted-foreground max-w-40 truncate border-r px-2 py-1 last:border-r-0"
+                                className="text-muted-foreground border-border/60 max-w-40 truncate border-r px-2 py-1 last:border-r-0"
                                 title={row[c]}
                               >
                                 {row[c]}
@@ -285,18 +302,17 @@ export function ImportStatementDialog({
                       </tbody>
                     </table>
                   </div>
-                </div>
+                </FormSection>
               ) : null}
 
-              <div className="flex flex-col gap-2">
+              <FormSection title="Vista previa">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <Label>Vista previa</Label>
-                  <span className="text-muted-foreground text-xs">
+                  <p className="text-muted-foreground text-xs">
                     {built.candidates.length} movimiento(s) listo(s)
                     {built.issues.length > 0
                       ? ` · ${built.issues.length} fila(s) omitida(s)`
                       : ""}
-                  </span>
+                  </p>
                 </div>
                 {!account ? (
                   <p className="text-warning text-xs">
@@ -316,7 +332,7 @@ export function ImportStatementDialog({
                   </ul>
                 ) : null}
                 {built.candidates.length > 0 && account ? (
-                  <div className="max-h-64 overflow-y-auto rounded-lg border">
+                  <div className="border-border/60 max-h-64 overflow-y-auto rounded-lg border">
                     <table className="w-full min-w-[600px] text-xs">
                       <thead className="bg-muted/40 sticky top-0">
                         <tr>
@@ -379,18 +395,12 @@ export function ImportStatementDialog({
                     ) : null}
                   </div>
                 ) : null}
-              </div>
+              </FormSection>
             </>
           ) : null}
+        </DialogCardBody>
 
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </div>
-
-        <DialogFooter>
+        <DialogCardFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
@@ -408,8 +418,8 @@ export function ImportStatementDialog({
               ? `${built.candidates.length} movimiento(s)`
               : "movimientos"}
           </Button>
-        </DialogFooter>
-      </DialogContent>
+        </DialogCardFooter>
+      </DialogCard>
     </Dialog>
   );
 }

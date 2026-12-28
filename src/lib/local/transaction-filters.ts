@@ -2,7 +2,7 @@ import { monthRange } from "@/lib/domain/dates";
 import { convertMinor, type SupportedCurrency } from "@/lib/money";
 import { accountLabel, getAccountCurrency } from "./adapters";
 import { getTransactionPeriod } from "./credit-card";
-import type { LocalTransaction, LocalWalletData } from "./types";
+import type { LocalAccount, LocalTransaction, LocalWalletData } from "./types";
 
 export interface TransactionViewFilters {
   mode: "month" | "range" | "all";
@@ -10,6 +10,9 @@ export interface TransactionViewFilters {
   from?: string;
   to?: string;
   accountId?: string;
+  accountIds?: string[];
+  accountTypes?: string[];
+  receivablesOnly?: boolean;
   categoryName?: string;
   tag?: string;
   sign?: "all" | "expense" | "income";
@@ -258,6 +261,9 @@ export function createTransactionViewFilters({
     from: initial?.day ?? initial?.from ?? "",
     to: initial?.day ?? initial?.to ?? "",
     accountId: initial?.accountId ?? "",
+    accountIds: initial?.accountIds ?? [],
+    accountTypes: initial?.accountTypes ?? [],
+    receivablesOnly: initial?.receivablesOnly ?? false,
     categoryName: initial?.categoryName ?? "",
     tag: initial?.tag ?? "",
     sign: initial?.sign ?? "all",
@@ -282,6 +288,9 @@ export function countActiveFilters(
   let count = 0;
   if (filters.mode !== "month" || filters.month !== todayMonth) count += 1;
   if (filters.accountId) count += 1;
+  if ((filters.accountIds ?? []).length > 0) count += 1;
+  if ((filters.accountTypes ?? []).length > 0) count += 1;
+  if (filters.receivablesOnly) count += 1;
   if (filters.categoryName) count += 1;
   if (filters.tag) count += 1;
   if (filters.sign && filters.sign !== "all") count += 1;
@@ -328,18 +337,52 @@ function resolveFilterRange(
   return null;
 }
 
+/** Clave de grupo de la sidebar: liquid, credit_card o custom:<label>. */
+export function accountMatchesTypeKey(
+  account: LocalAccount,
+  key: string
+): boolean {
+  if (key === "liquid") {
+    return account.type !== "credit_card" && !account.customType;
+  }
+  if (key === "credit_card") return account.type === "credit_card";
+  if (key.startsWith("custom:")) {
+    return account.customType === key.slice("custom:".length);
+  }
+  return false;
+}
+
 export function filterTransactions(
   data: LocalWalletData,
   filters: TransactionViewFilters
 ): LocalTransaction[] {
   const search = (filters.search ?? "").trim().toLowerCase();
   const range = resolveFilterRange(filters);
+  const accountIds = filters.accountIds ?? [];
+  const accountTypes = filters.accountTypes ?? [];
+  const matchingAccountIds =
+    accountTypes.length > 0
+      ? new Set(
+          data.accounts
+            .filter((account) =>
+              accountTypes.some((key) => accountMatchesTypeKey(account, key))
+            )
+            .map((account) => account.id)
+        )
+      : null;
 
   return data.transactions.filter((tx) => {
     if (tx.splitParentId) return false;
     if (!filters.includeExcluded && tx.excluded) return false;
     if (range && (tx.date < range.start || tx.date > range.end)) return false;
     if (filters.accountId && tx.accountId !== filters.accountId) return false;
+    if (accountIds.length > 0 && !accountIds.includes(tx.accountId)) {
+      return false;
+    }
+    if (matchingAccountIds && !matchingAccountIds.has(tx.accountId)) {
+      return false;
+    }
+    if (filters.receivablesOnly && !tx.isReceivable) return false;
     if (filters.categoryName && tx.categoryName !== filters.categoryName) {
       return false;
     }

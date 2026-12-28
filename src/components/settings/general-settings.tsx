@@ -22,6 +22,8 @@ const VIEW_PREFS: { key: string; label: string; hint?: string }[] = [
   { key: "showAccountBalances", label: "Mostrar saldos por cuenta" },
   { key: "showClosingRows", label: "Mostrar filas de cierre de tarjeta" },
   { key: "showFutureTxs", label: "Mostrar movimientos futuros" },
+  { key: "showImportBtn", label: "Mostrar botón Importar" },
+  { key: "showFilterBtn", label: "Mostrar botón Filtros" },
   { key: "showColDate", label: "Columna Fecha" },
   { key: "showColAccount", label: "Columna Cuenta" },
   { key: "showColPayee", label: "Columna Beneficiario" },
@@ -71,7 +73,7 @@ export function GeneralSettings() {
   }
 
   return (
-    <div className="divide-border divide-y">
+    <div>
       <SettingsSection
         title="Moneda y formato"
         description="Cómo se muestran los montos."
@@ -141,7 +143,7 @@ export function GeneralSettings() {
             </Select>
           </div>
           <div className="flex items-center justify-between gap-3 sm:pt-6">
-            <Label htmlFor="show-symbol" className="text-[13px] font-normal">
+            <Label htmlFor="show-symbol" className="text-sm font-normal">
               Mostrar símbolo
             </Label>
             <Switch
@@ -171,7 +173,7 @@ export function GeneralSettings() {
             .filter((c) => c !== settings.currency)
             .map((currency) => (
               <div key={currency} className="space-y-1.5">
-                <Label htmlFor={`rate-${currency}`} className="text-[13px]">
+                <Label htmlFor={`rate-${currency}`} className="text-sm">
                   1 {currency} = ? {settings.currency}
                 </Label>
                 <Input
@@ -200,7 +202,7 @@ export function GeneralSettings() {
           {categories.map((category) => (
             <label
               key={category.id}
-              className="flex items-center gap-2 text-[13px]"
+              className="flex items-center gap-2 text-sm"
             >
               <Checkbox
                 checked={settings.excludedBalanceCats.includes(category.name)}
@@ -226,7 +228,7 @@ export function GeneralSettings() {
             >
               <Label
                 htmlFor={`pref-${pref.key}`}
-                className="text-[13px] font-normal"
+                className="text-sm font-normal"
               >
                 {pref.label}
               </Label>

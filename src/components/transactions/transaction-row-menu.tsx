@@ -3,14 +3,15 @@
 import {
   CalendarClock,
   Copy,
+  Ellipsis,
   Eye,
   EyeOff,
   HandCoins,
-  MoreHorizontal,
   Pencil,
   Scissors,
-  Trash2,
+  Trash,
   Undo2,
+  type LucideIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -22,8 +23,23 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { installmentGroupOf } from "@/lib/local/transactions-ops";
-import type { TransactionInlineField } from "@/lib/local/transaction-inline";
+import type {
+  InlineTransactionValue,
+  TransactionInlineField,
+} from "@/lib/local/transaction-inline";
 import type { LocalTransaction } from "@/lib/local/types";
+
+const MENU_ICON_STROKE_WIDTH = 1.75;
+
+function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <Icon
+      className="size-4"
+      strokeWidth={MENU_ICON_STROKE_WIDTH}
+      aria-hidden="true"
+    />
+  );
+}
 
 export interface TransactionRowHandlers {
   onEdit: (tx: LocalTransaction) => void;
@@ -36,7 +52,7 @@ export interface TransactionRowHandlers {
   onInlineUpdate: (
     tx: LocalTransaction,
     field: TransactionInlineField,
-    rawValue: string
+    rawValue: InlineTransactionValue
   ) => boolean;
 }
 
@@ -55,27 +71,27 @@ export function TransactionRowMenu({
           size="icon-xs"
           aria-label="Opciones del movimiento"
         >
-          <MoreHorizontal />
+          <Ellipsis strokeWidth={MENU_ICON_STROKE_WIDTH} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={() => handlers.onEdit(tx)}>
-          <Pencil />
+          <MenuIcon icon={Pencil} />
           Editar
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => handlers.onDuplicate(tx)}>
-          <Copy />
+          <MenuIcon icon={Copy} />
           Duplicar
         </DropdownMenuItem>
         {tx.isReceivable ? (
           <DropdownMenuItem onSelect={() => handlers.onToggleReceivable(tx)}>
-            {tx.receivableSettledAt ? <Undo2 /> : <HandCoins />}
+            <MenuIcon icon={tx.receivableSettledAt ? Undo2 : HandCoins} />
             {tx.receivableSettledAt ? "Revertir cobro" : "Cobrar préstamo"}
           </DropdownMenuItem>
         ) : null}
         {installmentGroupOf(tx) ? (
           <DropdownMenuItem onSelect={() => handlers.onShowInstallments(tx)}>
-            <CalendarClock />
+            <MenuIcon icon={CalendarClock} />
             Ver cuotas
           </DropdownMenuItem>
         ) : null}
@@ -83,12 +99,12 @@ export function TransactionRowMenu({
         !installmentGroupOf(tx) &&
         !tx.splitGroup?.startsWith("transfer-") ? (
           <DropdownMenuItem onSelect={() => handlers.onSplit(tx)}>
-            <Scissors />
+            <MenuIcon icon={Scissors} />
             Dividir
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem onSelect={() => handlers.onToggleExcluded(tx)}>
-          {tx.excluded ? <Eye /> : <EyeOff />}
+          <MenuIcon icon={tx.excluded ? Eye : EyeOff} />
           {tx.excluded ? "Incluir" : "Excluir"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -96,7 +112,7 @@ export function TransactionRowMenu({
           variant="destructive"
           onSelect={() => handlers.onDelete(tx)}
         >
-          <Trash2 />
+          <MenuIcon icon={Trash} />
           Eliminar
         </DropdownMenuItem>
       </DropdownMenuContent>

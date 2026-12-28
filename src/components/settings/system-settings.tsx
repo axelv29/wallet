@@ -2,24 +2,17 @@
 
 import { useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import {
-  Download,
-  RotateCcw,
-  Sparkles,
-  Trash2,
-  Undo2,
-  Upload,
-} from "lucide-react";
+import { Download, RotateCcw, Trash2, Undo2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogCard,
+  DialogCardBody,
+  DialogCardFooter,
+  DialogCardHeader,
+} from "@/components/ui/dialog-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -47,7 +40,7 @@ export function AppearanceSettings() {
         {options.map((option) => (
           <label
             key={option.value}
-            className="bg-card shadow-card hover:shadow-raised has-[:checked]:bg-accent has-[:checked]:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[13px] transition-[transform,box-shadow,background-color] hover:-translate-y-0.5"
+            className="bg-card shadow-card hover:shadow-raised has-[:checked]:bg-accent has-[:checked]:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-[transform,box-shadow,background-color] hover:-translate-y-0.5"
           >
             <input
               type="radio"
@@ -237,9 +230,9 @@ export function SystemSettings() {
         }
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-muted-foreground flex items-center gap-2 text-[13px]">
+          <p className="text-muted-foreground flex items-center gap-2 text-sm">
             {demoMode ? (
-              <span className="bg-warning-soft text-foreground rounded px-1.5 py-0.5 text-[10px] font-medium">
+              <span className="bg-warning-soft text-foreground rounded px-1.5 py-0.5 text-xs font-medium">
                 Modo ejemplo
               </span>
             ) : (
@@ -281,7 +274,7 @@ export function SystemSettings() {
                   size="sm"
                   onClick={enterDemoMode}
                 >
-                  <Sparkles className="mr-1 size-4" /> Probar cuenta de ejemplo
+                  Probar cuenta de ejemplo
                 </Button>
                 <Button
                   type="button"
@@ -298,15 +291,16 @@ export function SystemSettings() {
       </SettingsSection>
 
       <Dialog open={confirmReset} onOpenChange={setConfirmReset}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>¿Borrar todos los datos locales?</DialogTitle>
-          </DialogHeader>
-          <p className="text-muted-foreground text-sm">
+        <DialogCard className="sm:max-w-sm">
+          <DialogCardHeader
+            title="¿Borrar todos los datos locales?"
+            description="Se eliminarán cuentas, movimientos y listas de este navegador. Exportá un backup antes si querés conservarlos."
+          />
+          <DialogCardBody className="text-muted-foreground py-4 text-xs leading-relaxed">
             Se eliminarán cuentas, movimientos y listas de este navegador.
             Exportá un backup antes si querés conservarlos.
-          </p>
-          <DialogFooter>
+          </DialogCardBody>
+          <DialogCardFooter>
             <Button
               type="button"
               variant="outline"
@@ -325,8 +319,8 @@ export function SystemSettings() {
             >
               Borrar todo
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          </DialogCardFooter>
+        </DialogCard>
       </Dialog>
     </>
   );
@@ -334,7 +328,7 @@ export function SystemSettings() {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-card shadow-card rounded-md px-2 py-1">
+    <div className="bg-card shadow-card rounded-lg border px-2 py-1">
       <p className="text-base font-semibold tabular-nums">{value}</p>
       <p className="text-muted-foreground text-xs">{label}</p>
     </div>

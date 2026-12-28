@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { LocalTransaction } from "@/lib/local/types";
 
+const ACTIVITY_LIMIT = 5;
+
 function TransactionList({
   items,
   negative,
@@ -30,10 +32,8 @@ function TransactionList({
           onClick={() => onSelectTransaction(tx)}
         >
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-medium">
-              {tx.payee || "—"}
-            </p>
-            <p className="text-muted-foreground truncate text-[11px]">
+            <p className="truncate text-sm font-medium">{tx.payee || "—"}</p>
+            <p className="text-muted-foreground truncate text-xs">
               {fmtDate(tx.date)} · {tx.categoryName}
               {tx.notes ? ` · ${tx.notes}` : ""}
             </p>
@@ -41,8 +41,8 @@ function TransactionList({
           <span
             className={
               negative
-                ? "text-destructive shrink-0 text-[13px] font-semibold tabular-nums"
-                : "text-success shrink-0 text-[13px] font-semibold tabular-nums"
+                ? "text-destructive shrink-0 text-sm font-semibold tabular-nums"
+                : "text-success shrink-0 text-sm font-semibold tabular-nums"
             }
           >
             {negative ? "-" : "+"}
@@ -79,9 +79,7 @@ export function DashboardActivitySection({
     <Card className="h-full gap-0 py-0">
       <CardContent className="grid gap-0 p-0 md:grid-cols-2">
         <section className="min-w-0 p-4 md:p-5">
-          <h2 className="font-heading mb-3 text-[15px] font-semibold">
-            Actividad reciente
-          </h2>
+          <h2 className="mb-3 text-base font-semibold">Actividad reciente</h2>
           {recent.length === 0 ? (
             <EmptyState
               icon={ReceiptTextIcon}
@@ -90,7 +88,7 @@ export function DashboardActivitySection({
             />
           ) : (
             <TransactionList
-              items={recent}
+              items={recent.slice(0, ACTIVITY_LIMIT)}
               negative
               formatNative={formatNative}
               fmtDate={fmtDate}
@@ -101,7 +99,7 @@ export function DashboardActivitySection({
 
         <section className="min-w-0 border-t p-4 md:border-t-0 md:border-l md:p-5">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="font-heading text-[15px] font-semibold">
+            <h2 className="text-base font-semibold">
               {topMode === "expense" ? "Mayores gastos" : "Mayores ingresos"}
             </h2>
             <Button variant="ghost" size="xs" onClick={onToggleTopMode}>
@@ -109,13 +107,13 @@ export function DashboardActivitySection({
             </Button>
           </div>
           {topList.length === 0 ? (
-            <p className="text-muted-foreground text-[13px]">
+            <p className="text-muted-foreground text-sm">
               Sin {topMode === "expense" ? "gastos" : "ingresos"} en este
               período.
             </p>
           ) : (
             <TransactionList
-              items={topList}
+              items={topList.slice(0, ACTIVITY_LIMIT)}
               negative={topMode === "expense"}
               formatNative={formatNative}
               fmtDate={fmtDate}

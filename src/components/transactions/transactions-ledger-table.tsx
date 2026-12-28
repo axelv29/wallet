@@ -1,13 +1,14 @@
 "use client";
 
 import { Fragment } from "react";
-import { ArrowDownUp } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 
 import {
   LedgerChildRow,
   LedgerTransactionRow,
 } from "./transactions-ledger-rows";
 import type { TransactionRowHandlers } from "./transaction-row-menu";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
@@ -18,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { ClosingSummaryRow } from "@/lib/local/closing-rows";
 import { getTransactionPeriod } from "@/lib/local/credit-card";
 import type {
   TransactionGroupMode,
@@ -25,15 +27,12 @@ import type {
   TransactionSortColumn,
   TransactionViewSort,
 } from "@/lib/local/transaction-filters";
-import type { LocalAccount, LocalTransaction } from "@/lib/local/types";
-
-const SORT_LABELS: Record<TransactionSortColumn, string> = {
-  date: "Fecha",
-  amount: "Monto",
-  payee: "Beneficiario",
-  categoryName: "Categoría",
-  account: "Cuenta",
-};
+import type { Currency } from "@/lib/domain/schemas";
+import type {
+  LocalAccount,
+  LocalTag,
+  LocalTransaction,
+} from "@/lib/local/types";
 
 export interface TransactionsLedgerTableProps {
   rows: LocalTransaction[];
@@ -52,6 +51,8 @@ export interface TransactionsLedgerTableProps {
   onToggleGroupSelect: (ids: string[]) => void;
   computeGroupNet: (rows: LocalTransaction[]) => number;
   tagColors: Map<string, string>;
+  accounts: LocalAccount[];
+  tags: LocalTag[];
   accountsById: Map<string, LocalAccount>;
   formatTxAmount: (tx: LocalTransaction) => string;
   formatNet: (minor: number) => string;
@@ -59,6 +60,10 @@ export interface TransactionsLedgerTableProps {
   handlers: TransactionRowHandlers;
   payeeSuggestions: string[];
   categorySuggestions: string[];
+  showClosingRows?: boolean;
+  showClosingPeriod?: boolean;
+  closingRows?: Record<string, ClosingSummaryRow[]>;
+  formatClosingAmount?: (minor: number, currency: Currency) => string;
 }
 
 function SortableHead({
@@ -86,13 +91,12 @@ function SortableHead({
         className="hover:text-foreground inline-flex items-center gap-1 font-medium"
       >
         {label}
-        <ArrowDownUp
-          className={`size-3 ${active ? "text-foreground" : "text-muted-foreground/50"}`}
-        />
         {active ? (
-          <span className="text-muted-foreground text-[10px]">
-            {SORT_LABELS[column]} {sort.direction === "asc" ? "↑" : "↓"}
-          </span>
+          sort.direction === "asc" ? (
+            <ArrowUp className="size-3" aria-label="Orden ascendente" />
+          ) : (
+            <ArrowDown className="size-3" aria-label="Orden descendente" />
+          )
         ) : null}
       </button>
     </TableHead>
@@ -116,6 +120,8 @@ export function TransactionsLedgerTable({
   onToggleGroupSelect,
   computeGroupNet,
   tagColors,
+  accounts,
+  tags,
   accountsById,
   formatTxAmount,
   formatNet,
@@ -123,6 +129,10 @@ export function TransactionsLedgerTable({
   handlers,
   payeeSuggestions,
   categorySuggestions,
+  showClosingRows = true,
+  showClosingPeriod = false,
+  closingRows = {},
+  formatClosingAmount,
 }: TransactionsLedgerTableProps) {
   const visibleColumnCount =
     1 + // checkbox
@@ -139,6 +149,8 @@ export function TransactionsLedgerTable({
   const shared = {
     columns,
     tagColors,
+    accounts,
+    tags,
     formatTxAmount,
     handlers,
     payeeSuggestions,
@@ -159,6 +171,7 @@ export function TransactionsLedgerTable({
           selected={selected.includes(tx.id)}
           account={account}
           period={period}
+          showClosingPeriod={showClosingPeriod}
           onToggleSelected={() => onToggleSelected(tx.id)}
           onToggleSplit={() => onToggleSplit(tx.id)}
           {...shared}
@@ -170,6 +183,37 @@ export function TransactionsLedgerTable({
           : null}
       </Fragment>
     );
+  }
+
+  function renderClosingRows(period: string) {
+    if (!showClosingRows) return null;
+    const rows = closingRows[period] ?? [];
+    return rows.map((row) => (
+      <TableRow
+        key={`closing-${period}-${row.accountId}`}
+        className="bg-muted/20 hover:bg-muted/20"
+      >
+        <TableCell />
+        <TableCell colSpan={Math.max(1, visibleColumnCount - 1)}>
+          <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant={row.status === "overdue" ? "destructive" : "outline"}
+                className="px-1.5"
+              >
+                Cierre {row.accountName} · {row.statusLabel}
+              </Badge>
+              <span>{row.detail}</span>
+            </span>
+            <span className="text-foreground font-medium tabular-nums">
+              {formatClosingAmount
+                ? formatClosingAmount(row.totalMinor, row.currency)
+                : row.totalMinor}
+            </span>
+          </div>
+        </TableCell>
+      </TableRow>
+    ));
   }
 
   function renderGroupHeader(group: TransactionPeriodGroup) {
@@ -190,9 +234,7 @@ export function TransactionsLedgerTable({
         </TableCell>
         <TableCell colSpan={Math.max(1, visibleColumnCount - 1)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold tracking-wide uppercase">
-              {group.label}
-            </span>
+            <span className="text-sm font-semibold">{group.label}</span>
             <span className="text-muted-foreground flex items-center gap-3 text-xs">
               <span>{group.rows.length} mov.</span>
               <span className="text-foreground font-medium tabular-nums">
@@ -270,6 +312,7 @@ export function TransactionsLedgerTable({
               <Fragment key={group.period}>
                 {renderGroupHeader(group)}
                 {group.rows.map(renderRow)}
+                {renderClosingRows(group.period)}
               </Fragment>
             ))
           : rows.map(renderRow)}

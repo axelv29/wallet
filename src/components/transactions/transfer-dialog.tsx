@@ -1,27 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, Check } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Dialog } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogCard,
+  DialogCardBody,
+  DialogCardError,
+  DialogCardFooter,
+  DialogCardHeader,
+} from "@/components/ui/dialog-card";
+import { FormField, FormSection } from "@/components/ui/form-layout";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { formatAmount } from "@/lib/local/adapters";
 import { todayIso } from "@/lib/local/credit-card";
 import { evaluateAmountExpression } from "@/lib/local/expressions";
@@ -30,6 +25,7 @@ import {
   createTransferTransactions,
 } from "@/lib/local/transfers";
 import { useWallet } from "@/lib/local/wallet-provider";
+import { cn } from "@/lib/utils";
 
 export function TransferDialog({
   open,
@@ -49,10 +45,18 @@ export function TransferDialog({
   const [toId, setToId] = useState(firstTo);
   const [amount, setAmount] = useState("");
   const [notes, setNotes] = useState("");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const availableTags = data.tags.filter(
+    (tag) => tag.name !== "Pago de tarjeta" && tag.name !== "Oculto"
+  );
 
   const fromAccount = activeAccounts.find((a) => a.id === fromId);
   const toAccount = activeAccounts.find((a) => a.id === toId);
+  const accountOptions = activeAccounts.map((account) => ({
+    value: account.id,
+    label: `${account.name} · ${account.currency}`,
+  }));
   const parsed = amount.trim()
     ? evaluateAmountExpression(
         amount,
@@ -95,7 +99,7 @@ export function TransferDialog({
       amountMinor: parsed,
       toAmountMinor: converted,
       notes: notes.trim(),
-      tags: [],
+      tags: selectedTags,
     });
     update((current) => ({
       ...current,
@@ -107,120 +111,147 @@ export function TransferDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Transferencia entre cuentas</DialogTitle>
-          <DialogDescription>
-            Crea un movimiento negativo en la cuenta de origen y uno positivo en
-            la de destino, ambos en la categoría Transferencias.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-4 py-2">
-          <div className="grid gap-2">
-            <Label htmlFor="transfer-date">Fecha</Label>
-            <Input
-              id="transfer-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label>Desde</Label>
-              <Select
-                value={fromId}
-                onValueChange={(value) => {
-                  setFromId(value);
-                  if (value === toId) {
-                    setToId(
-                      activeAccounts.find((a) => a.id !== value)?.id ?? ""
-                    );
-                  }
-                }}
+      <DialogCard className="sm:max-w-md">
+        <DialogCardHeader
+          title="Transferencia entre cuentas"
+          description="Crea un movimiento negativo en la cuenta de origen y uno positivo en la de destino, ambos en la categoría Transferencias."
+        />
+        {error ? <DialogCardError>{error}</DialogCardError> : null}
+        <DialogCardBody>
+          <FormSection title="Transferencia">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField label="Fecha" htmlFor="transfer-date">
+                <DatePicker
+                  id="transfer-date"
+                  value={date}
+                  onChange={setDate}
+                />
+              </FormField>
+              <FormField
+                label={`Monto ${fromAccount ? `(${fromAccount.currency})` : ""}`}
+                htmlFor="transfer-amount"
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {activeAccounts.map((account) => (
-                    <SelectItem key={account.id} value={account.id}>
-                      {account.name} · {account.currency}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                <Input
+                  id="transfer-amount"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(e) => {
+                    setAmount(e.target.value);
+                    setError(null);
+                  }}
+                  placeholder="0,00"
+                  autoComplete="off"
+                />
+                {fromAccount && toAccount && parsed && parsed > 0 ? (
+                  converted !== null ? (
+                    <p className="text-muted-foreground text-xs tabular-nums">
+                      Llegan{" "}
+                      {formatAmount(
+                        converted,
+                        data.settings,
+                        toAccount.currency
+                      )}{" "}
+                      a {toAccount.name}.
+                    </p>
+                  ) : (
+                    <p className="text-warning text-xs">
+                      Falta la tasa de cambio para convertir entre estas
+                      monedas.
+                    </p>
+                  )
+                ) : null}
+              </FormField>
             </div>
-            <div className="grid gap-2">
-              <Label>Hacia</Label>
-              <Select value={toId} onValueChange={setToId}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {activeAccounts.map((account) => (
-                    <SelectItem key={account.id} value={account.id}>
-                      {account.name} · {account.currency}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-2 gap-3">
+              <FormField label="Desde" htmlFor="transfer-from">
+                <SelectMenu
+                  id="transfer-from"
+                  value={fromId}
+                  onChange={(value) => {
+                    setFromId(value);
+                    if (value === toId) {
+                      setToId(
+                        activeAccounts.find((a) => a.id !== value)?.id ?? ""
+                      );
+                    }
+                  }}
+                  options={accountOptions}
+                />
+              </FormField>
+              <FormField label="Hacia" htmlFor="transfer-to">
+                <SelectMenu
+                  id="transfer-to"
+                  value={toId}
+                  onChange={setToId}
+                  options={accountOptions}
+                />
+              </FormField>
             </div>
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="transfer-amount">
-              Monto {fromAccount ? `(${fromAccount.currency})` : ""}
-            </Label>
-            <Input
-              id="transfer-amount"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => {
-                setAmount(e.target.value);
-                setError(null);
-              }}
-              placeholder="0,00"
-              autoComplete="off"
-            />
-            {fromAccount && toAccount && parsed && parsed > 0 ? (
-              converted !== null ? (
-                <p className="text-muted-foreground text-xs tabular-nums">
-                  Llegan{" "}
-                  {formatAmount(converted, data.settings, toAccount.currency)} a{" "}
-                  {toAccount.name}.
-                </p>
-              ) : (
-                <p className="text-warning text-xs">
-                  Falta la tasa de cambio para convertir entre estas monedas.
-                </p>
-              )
-            ) : null}
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="transfer-notes">Notas</Label>
-            <Input
-              id="transfer-notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Ej.: Ahorro mensual"
-              autoComplete="off"
-            />
-          </div>
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
+          </FormSection>
+
+          <FormSection title="Notas">
+            <FormField label="Notas" htmlFor="transfer-notes">
+              <Input
+                id="transfer-notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Ej.: Ahorro mensual"
+                autoComplete="off"
+              />
+            </FormField>
+          </FormSection>
+
+          {availableTags.length > 0 ? (
+            <FormSection title="Etiquetas">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="Etiquetas de la transferencia"
+              >
+                {availableTags.map((tag) => {
+                  const checked = selectedTags.includes(tag.name);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={checked}
+                      onClick={() =>
+                        setSelectedTags((current) =>
+                          checked
+                            ? current.filter((name) => name !== tag.name)
+                            : [...current, tag.name]
+                        )
+                      }
+                      className={cn(
+                        "focus-visible:ring-muted-foreground/20 focus-visible:ring-offset-popover inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
+                        checked
+                          ? "border-foreground bg-muted text-foreground"
+                          : "border-border text-muted-foreground hover:border-input hover:text-foreground"
+                      )}
+                    >
+                      <span
+                        className="bg-muted-foreground size-1.5 rounded-full"
+                        aria-hidden="true"
+                      />
+                      {tag.name}
+                      {checked ? <Check className="size-3" /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </FormSection>
           ) : null}
-        </div>
-        <DialogFooter>
+        </DialogCardBody>
+        <DialogCardFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
           <Button onClick={save}>
             <ArrowLeftRight className="size-4" /> Transferir
           </Button>
-        </DialogFooter>
-      </DialogContent>
+        </DialogCardFooter>
+      </DialogCard>
     </Dialog>
   );
 }

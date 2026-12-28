@@ -1,13 +1,18 @@
 "use client";
 
 import { EyeIcon, EyeOffIcon } from "lucide-react";
+import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CategorySlice } from "@/lib/local/dashboard";
+import {
+  buildCategoryBreakdown,
+  getCategoryColor,
+} from "@/lib/ui/dashboard-charts";
 
-import { DashboardDonut, getCategoryColor } from "./donut-chart";
+import { CategoryDonutChart } from "./category-donut-chart";
 
 export function DashboardCategoriesSection({
   categories,
@@ -26,9 +31,10 @@ export function DashboardCategoriesSection({
   onGoCategory: (name: string) => void;
   format: (minor: number) => string;
 }) {
-  const visible = categories
-    .filter((c) => !hidden.has(c.name))
-    .sort((a, b) => b.amountMinor - a.amountMinor);
+  const { slices, topCategories, totalMinor } = buildCategoryBreakdown(
+    categories,
+    hidden
+  );
 
   return (
     <Card className="h-full">
@@ -48,29 +54,59 @@ export function DashboardCategoriesSection({
             Sin datos en este período.
           </p>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-[minmax(0,170px)_minmax(0,1fr)] sm:items-start 2xl:grid-cols-[190px_minmax(0,1fr)]">
-            <div className="flex min-w-0 items-center justify-center">
-              <DashboardDonut
-                slices={categories}
-                hidden={hidden}
-                format={format}
+          <div className="grid gap-5 sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)] sm:items-start">
+            <div className="min-w-0">
+              <CategoryDonutChart
+                slices={slices}
+                totalMinor={totalMinor}
                 totalLabel={
                   categoryMode === "expense" ? "Total gastos" : "Total ingresos"
                 }
+                format={format}
               />
-            </div>
-            <div className="flex min-w-0 flex-col gap-2.5">
-              {visible.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
+              {slices.length > 0 ? (
+                <ul
+                  aria-label="Leyenda de categorías"
+                  className="text-muted-foreground mt-3 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs"
+                >
+                  {slices.map((slice) => (
+                    <li
+                      key={slice.chartKey}
+                      className="flex items-center gap-1.5"
+                    >
+                      <span
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: slice.color }}
+                      />
+                      <span>{slice.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted-foreground mt-3 text-center text-xs">
                   Todas las categorías están ocultas.
                 </p>
-              ) : null}
-              {visible.map((cat) => {
-                const original = categories.find((c) => c.name === cat.name)!;
-                const colorIndex = categories.indexOf(original);
+              )}
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-2.5">
+              <p className="text-muted-foreground text-xs font-medium">
+                Principales categorías
+              </p>
+              {topCategories.map((cat) => {
+                const colorIndex = categories.findIndex(
+                  (item) => item.name === cat.name
+                );
+                const isHidden = hidden.has(cat.name);
                 return (
-                  <div key={cat.name} className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between gap-2 text-[13px]">
+                  <div
+                    key={cat.name}
+                    className={cn(
+                      "flex flex-col gap-1",
+                      isHidden && "opacity-50"
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-sm">
                       <button
                         type="button"
                         onClick={() => onGoCategory(cat.name)}
@@ -93,15 +129,7 @@ export function DashboardCategoriesSection({
                           {format(cat.amountMinor)}
                         </span>
                         {cat.changePct !== null ? (
-                          <Badge
-                            variant={
-                              (categoryMode === "expense" &&
-                                cat.changePct > 0) ||
-                              (categoryMode === "income" && cat.changePct < 0)
-                                ? "destructive"
-                                : "secondary"
-                            }
-                          >
+                          <Badge variant="secondary">
                             {cat.changePct > 0 ? "↑" : "▼"}{" "}
                             {Math.abs(cat.changePct).toFixed(0)}%
                           </Badge>
@@ -110,13 +138,13 @@ export function DashboardCategoriesSection({
                           variant="ghost"
                           size="icon-xs"
                           aria-label={
-                            hidden.has(cat.name)
+                            isHidden
                               ? `Mostrar ${cat.name}`
                               : `Ocultar ${cat.name}`
                           }
                           onClick={() => onToggleHidden(cat.name)}
                         >
-                          {hidden.has(cat.name) ? <EyeOffIcon /> : <EyeIcon />}
+                          {isHidden ? <EyeOffIcon /> : <EyeIcon />}
                         </Button>
                       </div>
                     </div>

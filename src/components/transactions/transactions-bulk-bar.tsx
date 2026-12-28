@@ -1,6 +1,6 @@
 "use client";
 
-import { EyeOff, Trash2 } from "lucide-react";
+import { EyeOff, Pencil, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import {
 export function TransactionsBulkBar({
   selectedCount,
   onToggleExcluded,
+  onOpenEdit,
   onOpenCategory,
   tagOpen,
   onTagOpenChange,
@@ -26,6 +27,7 @@ export function TransactionsBulkBar({
 }: {
   selectedCount: number;
   onToggleExcluded: () => void;
+  onOpenEdit: () => void;
   onOpenCategory: () => void;
   tagOpen: boolean;
   onTagOpenChange: (open: boolean) => void;
@@ -43,6 +45,9 @@ export function TransactionsBulkBar({
         </span>
         <Button size="sm" variant="outline" onClick={onToggleExcluded}>
           <EyeOff className="size-3.5" /> Excluir / incluir
+        </Button>
+        <Button size="sm" variant="outline" onClick={onOpenEdit}>
+          <Pencil className="size-3.5" /> Editar…
         </Button>
         <Button size="sm" variant="outline" onClick={onOpenCategory}>
           Cambiar categoría

@@ -4,24 +4,17 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogCard,
+  DialogCardBody,
+  DialogCardError,
+  DialogCardFooter,
+  DialogCardHeader,
+} from "@/components/ui/dialog-card";
+import { FormField, FormSection, SwitchRow } from "@/components/ui/form-layout";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { supportedCurrencies, type SupportedCurrency } from "@/config/brand";
 import { parseAmountToMinor } from "@/lib/money";
 import { newAccount, type LocalAccount } from "@/lib/local/types";
@@ -73,6 +66,10 @@ export function AccountFormDialog({
       label: t.label,
     })),
   ];
+  const currencyOptions = supportedCurrencies.map((cur) => ({
+    value: cur,
+    label: cur,
+  }));
 
   function handleOpenChange(next: boolean) {
     if (next) {
@@ -179,123 +176,110 @@ export function AccountFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            {account ? "Editar cuenta" : "Nueva cuenta"}
-          </DialogTitle>
-          <DialogDescription>
-            {isCreditCard
+      <DialogCard className="sm:max-w-md">
+        <DialogCardHeader
+          title={account ? "Editar cuenta" : "Nueva cuenta"}
+          description={
+            isCreditCard
               ? "Configurá día de cierre y vencimiento para seguir los ciclos."
-              : "Saldo inicial y moneda nativa de la cuenta."}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-4 py-2">
-          <div className="grid gap-2">
-            <Label htmlFor="account-name">Nombre</Label>
-            <Input
-              id="account-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ej.: Visa, Banco, Efectivo"
-              autoComplete="off"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label>Tipo</Label>
-              <Select value={type} onValueChange={setType}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {typeOptions.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label>Moneda</Label>
-              <Select value={currency} onValueChange={setCurrency}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {supportedCurrencies.map((cur) => (
-                    <SelectItem key={cur} value={cur}>
-                      {cur}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="account-balance">Saldo inicial</Label>
-            <Input
-              id="account-balance"
-              inputMode="decimal"
-              value={balance}
-              onChange={(e) => setBalance(e.target.value)}
-              placeholder="0,00"
-              autoComplete="off"
-            />
-          </div>
-          {isCreditCard ? (
+              : "Saldo inicial y moneda nativa de la cuenta."
+          }
+        />
+        {error ? <DialogCardError>{error}</DialogCardError> : null}
+        <DialogCardBody>
+          <FormSection title="Cuenta">
+            <FormField label="Nombre" htmlFor="account-name">
+              <Input
+                id="account-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ej.: Visa, Banco, Efectivo"
+                autoComplete="off"
+              />
+            </FormField>
             <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-2">
-                <Label htmlFor="account-closing">Día de cierre</Label>
-                <Input
-                  id="account-closing"
-                  type="number"
-                  min={1}
-                  max={31}
-                  value={closingDay}
-                  onChange={(e) => setClosingDay(e.target.value)}
+              <FormField label="Tipo" htmlFor="account-type">
+                <SelectMenu
+                  id="account-type"
+                  value={type}
+                  onChange={setType}
+                  options={typeOptions}
                 />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="account-due">Día de vencimiento</Label>
-                <Input
-                  id="account-due"
-                  type="number"
-                  min={1}
-                  max={31}
-                  value={dueDay}
-                  onChange={(e) => setDueDay(e.target.value)}
+              </FormField>
+              <FormField label="Moneda" htmlFor="account-currency">
+                <SelectMenu
+                  id="account-currency"
+                  value={currency}
+                  onChange={setCurrency}
+                  options={currencyOptions}
                 />
+              </FormField>
+            </div>
+          </FormSection>
+
+          <FormSection title="Saldo y opciones">
+            <FormField
+              label="Saldo inicial"
+              htmlFor="account-balance"
+              hint="Se usa como punto de partida para calcular el saldo actual."
+            >
+              <Input
+                id="account-balance"
+                inputMode="decimal"
+                value={balance}
+                onChange={(e) => setBalance(e.target.value)}
+                placeholder="0,00"
+                autoComplete="off"
+              />
+            </FormField>
+            {isCreditCard ? (
+              <div className="grid grid-cols-2 gap-3">
+                <FormField
+                  label="Día de cierre"
+                  htmlFor="account-closing"
+                  hint="Día del mes en que cierra el ciclo; si cae fin de semana, se corre al siguiente día hábil."
+                >
+                  <Input
+                    id="account-closing"
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={closingDay}
+                    onChange={(e) => setClosingDay(e.target.value)}
+                  />
+                </FormField>
+                <FormField
+                  label="Día de vencimiento"
+                  htmlFor="account-due"
+                  hint="Día del mes en que vence el pago; también se ajusta al siguiente día hábil."
+                >
+                  <Input
+                    id="account-due"
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={dueDay}
+                    onChange={(e) => setDueDay(e.target.value)}
+                  />
+                </FormField>
               </div>
-            </div>
-          ) : null}
-          <div className="flex items-center justify-between rounded-lg border px-3 py-2">
-            <div className="space-y-0.5">
-              <Label htmlFor="account-excluded">Excluir de totales</Label>
-              <p className="text-muted-foreground text-xs">
-                No suma al patrimonio ni a estadísticas.
-              </p>
-            </div>
-            <Switch
+            ) : null}
+            <SwitchRow
               id="account-excluded"
+              label="Excluir de totales"
+              hint="No suma al patrimonio ni a estadísticas."
               checked={excluded}
               onCheckedChange={setExcluded}
             />
-          </div>
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </div>
-        <DialogFooter>
+          </FormSection>
+        </DialogCardBody>
+        <DialogCardFooter>
           <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancelar
           </Button>
           <Button onClick={save}>Guardar</Button>
-        </DialogFooter>
-      </DialogContent>
+        </DialogCardFooter>
+      </DialogCard>
     </Dialog>
   );
 }

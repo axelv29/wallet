@@ -9,8 +9,9 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useRouter } from "next/navigation";
-import { MenuIcon, Plus, Sparkles, Undo2 } from "lucide-react";
+import { MenuIcon, Plus, Undo2 } from "lucide-react";
 
+import { BrandMark } from "@/components/layout/brand-mark";
 import { useShell } from "@/components/layout/shell-provider";
 import { SidebarContent } from "@/components/layout/sidebar-content";
 import { brand } from "@/config/brand";
@@ -182,7 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => clearCloseTimer, [clearCloseTimer]);
 
   return (
-    <div className="bg-background flex min-h-dvh">
+    <div className="bg-sidebar flex min-h-dvh">
       <button
         ref={triggerRef}
         type="button"
@@ -223,10 +224,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           }
         }}
         className={cn(
-          "bg-sidebar text-sidebar-foreground border-sidebar-border relative z-40 hidden h-dvh shrink-0 self-start overflow-hidden border-r motion-reduce:transition-none md:sticky md:top-0 md:block",
+          "bg-sidebar text-sidebar-foreground relative z-40 hidden h-dvh shrink-0 self-start overflow-hidden motion-reduce:transition-none md:sticky md:top-0 md:block",
           motionEnabled &&
             "transition-[width] duration-200 ease-out motion-reduce:transition-none",
-          visible ? "w-64" : "w-0 border-r-0"
+          visible ? "w-64" : "w-0"
         )}
       >
         <div className="flex h-full w-64 flex-col">
@@ -246,12 +247,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SidebarContent onNavigate={() => setMobileOpen(false)} />
           </SheetContent>
         </Sheet>
-        <span
-          aria-hidden="true"
-          className="bg-sidebar-primary text-sidebar-primary-foreground flex size-7 items-center justify-center rounded-md text-xs font-bold"
-        >
-          {brand.name.charAt(0)}
-        </span>
+        <BrandMark />
         <span className="text-base font-semibold tracking-tight">
           {brand.name}
         </span>
@@ -266,12 +262,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Button>
       </header>
 
-      <main className="min-w-0 flex-1 pt-14 pb-16 md:pt-0 md:pb-0">
+      <main
+        className={cn(
+          "bg-background md:shadow-card relative min-w-0 flex-1 pt-14 pb-16 md:my-2 md:mr-2 md:min-h-[calc(100dvh-1rem)] md:rounded-xl md:border md:pt-0 md:pb-0",
+          visible ? "md:ml-0" : "md:ml-2",
+          motionEnabled &&
+            "motion-reduce:transition-none md:transition-[margin-left] md:duration-200 md:ease-out"
+        )}
+      >
         {demoMode ? (
           <div className="bg-warning-soft border-b px-4 py-2 md:sticky md:top-0 md:z-30">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-xs sm:text-sm">
-                <Sparkles className="text-warning size-4 shrink-0" />
                 <span>
                   <strong>Cuenta de ejemplo:</strong> podés editar, pero los
                   cambios se descartan al salir.

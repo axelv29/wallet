@@ -4,16 +4,16 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogCard,
+  DialogCardBody,
+  DialogCardError,
+  DialogCardFooter,
+  DialogCardHeader,
+} from "@/components/ui/dialog-card";
+import { FormField, FormSection } from "@/components/ui/form-layout";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { computeWalletBalances, formatAmount } from "@/lib/local/adapters";
 import { evaluateAmountExpression } from "@/lib/local/expressions";
 import { todayIso } from "@/lib/local/credit-card";
@@ -88,66 +88,63 @@ export function BalanceAdjustmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Ajustar saldo · {account.name}</DialogTitle>
-          <DialogDescription>
-            Se crea un movimiento de «Ajuste de saldo» con la diferencia para
-            que el saldo quede exacto.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-4 py-2">
-          <div className="bg-muted/50 flex items-center justify-between rounded-lg px-3 py-2 text-sm">
-            <span className="text-muted-foreground">Saldo actual</span>
-            <span className="font-medium tabular-nums">
-              {formatAmount(currentMinor, data.settings, account.currency)}
-            </span>
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="adjust-target">Saldo destino</Label>
-            <Input
-              id="adjust-target"
-              inputMode="decimal"
-              value={target}
-              onChange={(e) => {
-                setTarget(e.target.value);
-                setError(null);
-              }}
-              placeholder="0,00 o una expresión"
-              autoComplete="off"
-            />
-            <p className="text-muted-foreground text-xs">
-              Acepta expresiones como <code>12500 + 300</code>.
-            </p>
-          </div>
-          {diffMinor !== null && diffMinor !== 0 ? (
-            <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
-              <span className="text-muted-foreground">Movimiento a crear</span>
-              <span
-                className={
-                  diffMinor > 0
-                    ? "text-success font-medium tabular-nums"
-                    : "text-destructive font-medium tabular-nums"
-                }
-              >
-                {diffMinor > 0 ? "+" : ""}
-                {formatAmount(diffMinor, data.settings, account.currency)}
+      <DialogCard className="sm:max-w-md">
+        <DialogCardHeader
+          title={`Ajustar saldo · ${account.name}`}
+          description="Se crea un movimiento de «Ajuste de saldo» con la diferencia para que el saldo quede exacto."
+        />
+        {error ? <DialogCardError>{error}</DialogCardError> : null}
+        <DialogCardBody>
+          <FormSection title="Saldo">
+            <div className="bg-muted/40 flex items-center justify-between rounded-lg px-3 py-2 text-sm">
+              <span className="text-muted-foreground">Saldo actual</span>
+              <span className="font-medium tabular-nums">
+                {formatAmount(currentMinor, data.settings, account.currency)}
               </span>
             </div>
-          ) : null}
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </div>
-        <DialogFooter>
+            <FormField
+              label="Saldo destino"
+              htmlFor="adjust-target"
+              hint="Acepta expresiones como 12500 + 300."
+            >
+              <Input
+                id="adjust-target"
+                inputMode="decimal"
+                value={target}
+                onChange={(e) => {
+                  setTarget(e.target.value);
+                  setError(null);
+                }}
+                placeholder="0,00 o una expresión"
+                autoComplete="off"
+              />
+            </FormField>
+            {diffMinor !== null && diffMinor !== 0 ? (
+              <div className="border-border/60 flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
+                <span className="text-muted-foreground">
+                  Movimiento a crear
+                </span>
+                <span
+                  className={
+                    diffMinor > 0
+                      ? "text-success font-medium tabular-nums"
+                      : "text-destructive font-medium tabular-nums"
+                  }
+                >
+                  {diffMinor > 0 ? "+" : ""}
+                  {formatAmount(diffMinor, data.settings, account.currency)}
+                </span>
+              </div>
+            ) : null}
+          </FormSection>
+        </DialogCardBody>
+        <DialogCardFooter>
           <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancelar
           </Button>
           <Button onClick={apply}>Aplicar ajuste</Button>
-        </DialogFooter>
-      </DialogContent>
+        </DialogCardFooter>
+      </DialogCard>
     </Dialog>
   );
 }

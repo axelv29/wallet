@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Columns3, List, Search, SlidersHorizontal } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import {
+  isSearchShortcut,
+  isSearchShortcutBlocked,
+} from "@/lib/domain/keyboard";
 import type { TransactionGroupMode } from "@/lib/local/transaction-filters";
 
 const COLUMN_LABELS: Record<string, string> = {
@@ -39,6 +44,7 @@ export function TransactionsToolbar({
   groupBy,
   onGroupByChange,
   rowCount,
+  showFilterButton = true,
 }: {
   search: string;
   onSearchChange: (value: string) => void;
@@ -50,30 +56,60 @@ export function TransactionsToolbar({
   groupBy: TransactionGroupMode;
   onGroupByChange: (mode: TransactionGroupMode) => void;
   rowCount: number;
+  showFilterButton?: boolean;
 }) {
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (
+        !isSearchShortcut(event.key, event.ctrlKey, event.metaKey, event.altKey)
+      )
+        return;
+      if (isSearchShortcutBlocked(event.target)) return;
+      event.preventDefault();
+      searchRef.current?.focus();
+      searchRef.current?.select();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative min-w-44 flex-1">
         <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
         <Input
+          ref={searchRef}
+          id="transactions-search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              if (search) onSearchChange("");
+              e.currentTarget.blur();
+            }
+          }}
           placeholder="Buscar movimientos..."
           className="pl-8"
           aria-label="Buscar movimientos"
+          aria-keyshortcuts="Control+K Meta+K"
         />
       </div>
-      <Button
-        variant={showFilters ? "secondary" : "outline"}
-        onClick={onToggleFilters}
-      >
-        <SlidersHorizontal className="size-4" /> Filtros
-        {filterCount > 0 ? (
-          <Badge variant="default" className="ml-1">
-            {filterCount}
-          </Badge>
-        ) : null}
-      </Button>
+      {showFilterButton ? (
+        <Button
+          variant={showFilters ? "secondary" : "outline"}
+          onClick={onToggleFilters}
+        >
+          <SlidersHorizontal className="size-4" /> Filtros
+          {filterCount > 0 ? (
+            <Badge variant="default" className="ml-1">
+              {filterCount}
+            </Badge>
+          ) : null}
+        </Button>
+      ) : null}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline">

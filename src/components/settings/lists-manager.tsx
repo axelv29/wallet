@@ -5,17 +5,17 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogCard,
+  DialogCardBody,
+  DialogCardFooter,
+  DialogCardHeader,
+} from "@/components/ui/dialog-card";
+import { FormField, FormSection } from "@/components/ui/form-layout";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DEFAULT_TAG_COLOR, TAG_COLOR_PRESETS } from "@/lib/design/palette";
+import { DEFAULT_TAG_COLOR } from "@/lib/design/palette";
 import { useWallet } from "@/lib/local/wallet-provider";
 import { SettingsSection } from "./settings-section";
 type EntityKind = "categories" | "tags" | "payees" | "accountTypes";
@@ -51,7 +51,6 @@ export function ListsManager() {
   const [editing, setEditing] = useState<Entity | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftIcon, setDraftIcon] = useState("tag");
-  const [draftColor, setDraftColor] = useState<string>(DEFAULT_TAG_COLOR);
 
   function openNew(kind: EntityKind) {
     setEditing({
@@ -63,14 +62,12 @@ export function ListsManager() {
     });
     setDraftName("");
     setDraftIcon("tag");
-    setDraftColor(DEFAULT_TAG_COLOR);
   }
 
   function openEdit(entity: Entity) {
     setEditing(entity);
     setDraftName(entity.name);
     if (entity.kind === "categories" && entity.icon) setDraftIcon(entity.icon);
-    if (entity.kind === "tags" && entity.color) setDraftColor(entity.color);
   }
 
   function save() {
@@ -95,12 +92,10 @@ export function ListsManager() {
       }
       if (kind === "tags") {
         const list = id
-          ? current.tags.map((t) =>
-              t.id === id ? { ...t, name, color: draftColor } : t
-            )
+          ? current.tags.map((t) => (t.id === id ? { ...t, name } : t))
           : [
               ...current.tags,
-              { id: crypto.randomUUID(), name, color: draftColor },
+              { id: crypto.randomUUID(), name, color: DEFAULT_TAG_COLOR },
             ];
         const transactions =
           oldName && oldName !== name
@@ -202,20 +197,14 @@ export function ListsManager() {
     }
 
     return (
-      <div className="divide-border bg-card shadow-card divide-y overflow-hidden rounded-lg">
+      <div className="divide-border bg-card shadow-card divide-y overflow-hidden rounded-xl border">
         {items.map((entity) => (
           <div
             key={entity.id}
             className="hover:bg-muted/40 flex items-center justify-between gap-2 px-3.5 py-2 transition-colors"
           >
             <div className="flex min-w-0 items-center gap-2">
-              {entity.kind === "tags" && (
-                <span
-                  className="size-3 shrink-0 rounded-full"
-                  style={{ backgroundColor: entity.color }}
-                />
-              )}
-              <span className="truncate text-[13px]">{entity.name}</span>
+              <span className="truncate text-sm">{entity.name}</span>
             </div>
             <div className="flex shrink-0 gap-1">
               <Button
@@ -283,79 +272,54 @@ export function ListsManager() {
         open={Boolean(editing)}
         onOpenChange={(open) => !open && setEditing(null)}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {editing?.id ? "Editar" : "Agregar"}{" "}
-              {editing?.kind === "categories"
-                ? "categoría"
-                : editing?.kind === "tags"
-                  ? "etiqueta"
-                  : editing?.kind === "payees"
-                    ? "beneficiario"
-                    : "tipo de cuenta"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <Label htmlFor="list-name">Nombre</Label>
-              <Input
-                id="list-name"
-                value={draftName}
-                onChange={(e) => setDraftName(e.target.value)}
-                autoFocus
-              />
-            </div>
-            {editing?.kind === "categories" && (
-              <div className="space-y-1">
-                <Label>Ícono</Label>
-                <div className="flex flex-wrap gap-1">
-                  {ICON_PRESETS.map((icon) => (
-                    <Button
-                      key={icon}
-                      type="button"
-                      size="xs"
-                      variant={draftIcon === icon ? "default" : "outline"}
-                      onClick={() => setDraftIcon(icon)}
-                      title={icon}
-                    >
-                      {icon.slice(0, 6)}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {editing?.kind === "tags" && (
-              <div className="space-y-1">
-                <Label>Color</Label>
-                <div className="flex flex-wrap items-center gap-2">
-                  {TAG_COLOR_PRESETS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      onClick={() => setDraftColor(color)}
-                      aria-label={color}
-                      className="size-6 rounded-full border-2"
-                      style={{
-                        backgroundColor: color,
-                        borderColor:
-                          draftColor === color
-                            ? "var(--foreground)"
-                            : "transparent",
-                      }}
-                    />
-                  ))}
-                  <Input
-                    type="color"
-                    value={draftColor}
-                    onChange={(e) => setDraftColor(e.target.value)}
-                    className="h-8 w-12 p-0"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-          <DialogFooter>
+        <DialogCard className="sm:max-w-sm">
+          <DialogCardHeader
+            title={
+              <>
+                {editing?.id ? "Editar" : "Agregar"}{" "}
+                {editing?.kind === "categories"
+                  ? "categoría"
+                  : editing?.kind === "tags"
+                    ? "etiqueta"
+                    : editing?.kind === "payees"
+                      ? "beneficiario"
+                      : "tipo de cuenta"}
+              </>
+            }
+            description="Completá los datos de la entrada de la lista."
+          />
+          <DialogCardBody>
+            <FormSection title="Detalle">
+              <FormField label="Nombre" htmlFor="list-name">
+                <Input
+                  id="list-name"
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  autoFocus
+                />
+              </FormField>
+              {editing?.kind === "categories" && (
+                <FormField label="Ícono">
+                  <div className="flex flex-wrap gap-1">
+                    {ICON_PRESETS.map((icon) => (
+                      <Button
+                        key={icon}
+                        type="button"
+                        size="xs"
+                        variant={draftIcon === icon ? "default" : "outline"}
+                        onClick={() => setDraftIcon(icon)}
+                        title={icon}
+                        aria-pressed={draftIcon === icon}
+                      >
+                        {icon.slice(0, 6)}
+                      </Button>
+                    ))}
+                  </div>
+                </FormField>
+              )}
+            </FormSection>
+          </DialogCardBody>
+          <DialogCardFooter>
             <Button
               type="button"
               variant="outline"
@@ -366,8 +330,8 @@ export function ListsManager() {
             <Button type="button" onClick={save}>
               Guardar
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          </DialogCardFooter>
+        </DialogCard>
       </Dialog>
     </div>
   );

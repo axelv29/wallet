@@ -27,14 +27,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogCard,
+  DialogCardBody,
+  DialogCardFooter,
+  DialogCardHeader,
+} from "@/components/ui/dialog-card";
 import { computeWalletBalances, formatAmount } from "@/lib/local/adapters";
 import { isCreditCard } from "@/lib/local/credit-card";
 import type { LocalAccount, LocalSettings } from "@/lib/local/types";
@@ -114,7 +113,7 @@ export function AccountsView() {
         }
       />
 
-      <div className="bg-border/60 shadow-card grid gap-px overflow-hidden rounded-lg sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           label="Patrimonio neto"
           value={formatAmount(balances.netWorthMinor, data.settings)}
@@ -266,14 +265,15 @@ export function AccountsView() {
         open={Boolean(deleting)}
         onOpenChange={(v) => !v && setDeleting(null)}
       >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Eliminar cuenta</DialogTitle>
-            <DialogDescription>
-              ¿Eliminar «{deleting?.name}»? Esta acción no se puede deshacer.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
+        <DialogCard className="sm:max-w-sm">
+          <DialogCardHeader
+            title="Eliminar cuenta"
+            description={`¿Eliminar «${deleting?.name}»? Esta acción no se puede deshacer.`}
+          />
+          <DialogCardBody className="text-muted-foreground py-4 text-sm leading-relaxed">
+            ¿Eliminar «{deleting?.name}»? Esta acción no se puede deshacer.
+          </DialogCardBody>
+          <DialogCardFooter>
             <Button variant="outline" onClick={() => setDeleting(null)}>
               Cancelar
             </Button>
@@ -283,8 +283,8 @@ export function AccountsView() {
             >
               Eliminar
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          </DialogCardFooter>
+        </DialogCard>
       </Dialog>
     </div>
   );
@@ -292,11 +292,9 @@ export function AccountsView() {
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-card px-4 py-3.5">
-      <p className="text-muted-foreground text-[10px] font-medium tracking-[0.08em] uppercase">
-        {label}
-      </p>
-      <p className="font-heading mt-1 text-lg font-semibold tabular-nums xl:text-xl">
+    <div className="bg-card shadow-card rounded-xl border px-4 py-3.5">
+      <p className="text-muted-foreground text-sm font-medium">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
         {value}
       </p>
     </div>
@@ -329,7 +327,7 @@ function AccountGroup({
   if (accounts.length === 0) return null;
   return (
     <section className="space-y-2.5">
-      <h2 className="font-heading px-0.5 text-[15px] font-semibold">{title}</h2>
+      <h2 className="px-0.5 text-base font-semibold">{title}</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {accounts.map((account) => {
           const balance = balances[account.id] ?? 0;
@@ -351,7 +349,7 @@ function AccountGroup({
                       ) : null}
                       <span className="truncate">{account.name}</span>
                     </CardTitle>
-                    <CardDescription className="text-[12px]">
+                    <CardDescription>
                       {account.customType ??
                         TYPE_LABELS[account.type] ??
                         account.type}{" "}
@@ -368,13 +366,13 @@ function AccountGroup({
                   <p
                     className={
                       balance < 0
-                        ? "text-destructive font-heading text-xl font-semibold tabular-nums"
-                        : "font-heading text-xl font-semibold tabular-nums"
+                        ? "text-destructive text-xl font-semibold tabular-nums"
+                        : "text-xl font-semibold tabular-nums"
                     }
                   >
                     {formatAmount(balance, settings, account.currency)}
                   </p>
-                  <p className="text-muted-foreground mt-0.5 text-[11px]">
+                  <p className="text-muted-foreground mt-0.5 text-xs">
                     Inicial:{" "}
                     {formatAmount(
                       account.balanceMinor,
@@ -382,7 +380,7 @@ function AccountGroup({
                       account.currency
                     )}
                     {card
-                      ? ` · Cierra ${account.cardClosingDay} / Vence ${account.cardDueDay}`
+                      ? ` · Cierra día ${account.cardClosingDay} hábil / Vence día ${account.cardDueDay} hábil`
                       : ""}
                   </p>
                 </div>
@@ -431,8 +429,17 @@ function AccountGroup({
                   </Button>
                   <Button size="xs" variant="ghost" asChild className="ml-auto">
                     <Link href={`/transactions?accountId=${account.id}`}>
-                      {txCount} mov.
-                      <ArrowUpRight className="size-3.5" />
+                      {txCount === 0 ? (
+                        <>
+                          <Wallet className="size-3.5" />
+                          Sin movimientos
+                        </>
+                      ) : (
+                        <>
+                          {txCount} mov.
+                          <ArrowUpRight className="size-3.5" />
+                        </>
+                      )}
                     </Link>
                   </Button>
                 </div>

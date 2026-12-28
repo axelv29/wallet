@@ -22,7 +22,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <ShellProvider>
             <ScrollbarVisibilityManager />
             {children}
-            <Toaster position="top-center" richColors />
+            <Toaster position="top-center" />
           </ShellProvider>
         </WalletProvider>
       </TooltipProvider>

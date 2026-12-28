@@ -17,6 +17,7 @@ import { evaluateAmountExpression } from "@/lib/local/expressions";
 import {
   addTagToSelection,
   allSelectionExcluded,
+  applyBulkEdit,
   applyCategoryToSelection,
   ensureTag,
   nextSelectAll,
@@ -24,6 +25,7 @@ import {
   toggleExcludedForSelection,
   toggleSelectGroup,
   toggleSelectedId,
+  type BulkEditPatch,
 } from "@/lib/local/transaction-bulk";
 import {
   DEFAULT_TRANSACTION_SORT,
@@ -44,9 +46,16 @@ import {
 } from "@/lib/local/transactions-ops";
 import {
   applyInlineTransactionPatch,
+  isInlineTagsValue,
+  type InlineTransactionValue,
   type TransactionInlineField,
 } from "@/lib/local/transaction-inline";
-import type { LocalTransaction, LocalWalletData } from "@/lib/local/types";
+import { buildClosingRows, resolveClosingCard } from "@/lib/local/closing-rows";
+import type {
+  LocalTag,
+  LocalTransaction,
+  LocalWalletData,
+} from "@/lib/local/types";
 import { useWallet } from "@/lib/local/wallet-provider";
 import {
   hasExplicitPeriodFilter,
@@ -115,6 +124,7 @@ export function useTransactionsController(
     null
   );
   const [bulkCategoryOpen, setBulkCategoryOpen] = useState(false);
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [bulkTagOpen, setBulkTagOpen] = useState(false);
   const [bulkCategory, setBulkCategory] = useState("Sin asignar");
   const [bulkTag, setBulkTag] = useState("");
@@ -135,6 +145,26 @@ export function useTransactionsController(
   const accountsById = useMemo(
     () => new Map(data.accounts.map((a) => [a.id, a])),
     [data.accounts]
+  );
+  const activeAccounts = useMemo(
+    () => data.accounts.filter((account) => !account.archivedAt),
+    [data.accounts]
+  );
+  const closingCard = useMemo(
+    () => resolveClosingCard(data.accounts, filters),
+    [data.accounts, filters]
+  );
+  const closingRows = useMemo(
+    () =>
+      groupBy === "period" && closingCard
+        ? buildClosingRows(
+            data,
+            groups.map((group) => group.period),
+            new Date(),
+            closingCard.id
+          )
+        : {},
+    [data, groups, groupBy, closingCard]
   );
   const tagColors = useMemo(
     () => new Map(data.tags.map((t) => [t.name, t.color])),
@@ -316,6 +346,28 @@ export function useTransactionsController(
     toast.success("Etiqueta agregada");
   }
 
+  function applyBulkEdition(patch: BulkEditPatch) {
+    const validAccountIds = activeAccounts.map((account) => account.id);
+    update((current: LocalWalletData) => ({
+      ...current,
+      tags: patch.tags
+        ? patch.tags.reduce<LocalTag[]>(
+            (tags, name) => ensureTag(tags, name),
+            current.tags
+          )
+        : current.tags,
+      transactions: applyBulkEdit(current.transactions, selected, patch, {
+        validAccountIds,
+      }),
+    }));
+    setBulkEditOpen(false);
+    toast.success(
+      selected.length === 1
+        ? "Movimiento actualizado"
+        : `${selected.length} movimientos actualizados`
+    );
+  }
+
   function formatTxAmount(tx: LocalTransaction) {
     return formatAmount(
       tx.amountMinor,
@@ -324,11 +376,45 @@ export function useTransactionsController(
     );
   }
 
+  function formatClosingAmount(
+    minor: number,
+    currency: Parameters<typeof formatAmount>[2]
+  ) {
+    return formatAmount(minor, data.settings, currency);
+  }
+
   function updateInline(
     tx: LocalTransaction,
     field: TransactionInlineField,
-    rawValue: string
+    rawValue: InlineTransactionValue
   ): boolean {
+    if (field === "accountId") {
+      if (typeof rawValue !== "string") return false;
+      const account = activeAccounts.find((item) => item.id === rawValue);
+      if (!account) return false;
+      update((current: LocalWalletData) => ({
+        ...current,
+        transactions: applyInlineTransactionPatch(current.transactions, tx.id, {
+          accountId: account.id,
+        }),
+      }));
+      return true;
+    }
+    if (field === "tags") {
+      if (!isInlineTagsValue(rawValue)) return false;
+      update((current: LocalWalletData) => ({
+        ...current,
+        tags: rawValue.reduce<LocalTag[]>(
+          (tags, name) => ensureTag(tags, name),
+          current.tags
+        ),
+        transactions: applyInlineTransactionPatch(current.transactions, tx.id, {
+          tags: rawValue,
+        }),
+      }));
+      return true;
+    }
+    if (typeof rawValue !== "string") return false;
     if (field === "date") {
       const date = rawValue.trim();
       if (!isValidIsoDate(date)) return false;
@@ -432,6 +518,8 @@ export function useTransactionsController(
     setConfirmDeleteIds,
     bulkCategoryOpen,
     setBulkCategoryOpen,
+    bulkEditOpen,
+    setBulkEditOpen,
     bulkTagOpen,
     setBulkTagOpen,
     bulkCategory,
@@ -446,6 +534,9 @@ export function useTransactionsController(
     result,
     groups,
     accountsById,
+    activeAccounts,
+    closingCard,
+    closingRows,
     tagColors,
     columns,
     filterCount,
@@ -467,7 +558,9 @@ export function useTransactionsController(
     bulkToggleExcluded,
     applyBulkCategory,
     applyBulkTag,
+    applyBulkEdition,
     formatTxAmount,
+    formatClosingAmount,
     formatNet,
   };
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createDefaultData, newAccount, newTransaction } from "./types";
 import {
+  accountMatchesTypeKey,
   computeTransactionTotals,
   countActiveFilters,
   createColumnFilter,
@@ -185,6 +186,178 @@ describe("filterAndSortTransactions", () => {
         { column: "amount", direction: "asc" }
       ).rows.map((t) => t.id)
     ).toEqual([expense.id, income.id]);
+  });
+});
+
+describe("account identity filters", () => {
+  it("matches sidebar account type groups", () => {
+    const data = createDefaultData();
+    const liquid = newAccount({
+      name: "Efectivo",
+      type: "liquid",
+      currency: "UYU",
+      balanceMinor: 0,
+      excluded: false,
+      archivedAt: null,
+      cardClosingDay: null,
+      cardDueDay: null,
+    });
+    const card = newAccount({
+      name: "Visa",
+      type: "credit_card",
+      currency: "UYU",
+      balanceMinor: 0,
+      excluded: false,
+      archivedAt: null,
+      cardClosingDay: 5,
+      cardDueDay: 20,
+    });
+    const custom = newAccount({
+      name: "Billetera",
+      type: "other",
+      customType: "Billetera",
+      currency: "UYU",
+      balanceMinor: 0,
+      excluded: false,
+      archivedAt: null,
+      cardClosingDay: null,
+      cardDueDay: null,
+    });
+    expect(accountMatchesTypeKey(liquid, "liquid")).toBe(true);
+    expect(accountMatchesTypeKey(custom, "liquid")).toBe(false);
+    expect(accountMatchesTypeKey(card, "credit_card")).toBe(true);
+    expect(accountMatchesTypeKey(custom, "custom:Billetera")).toBe(true);
+    expect(accountMatchesTypeKey(liquid, "custom:Billetera")).toBe(false);
+    expect(accountMatchesTypeKey(liquid, "unknown")).toBe(false);
+    expect(data.accounts).toHaveLength(0);
+  });
+
+  it("filters by multiple accounts, account types and receivables", () => {
+    const data = createDefaultData();
+    const cash = newAccount({
+      name: "Efectivo",
+      type: "liquid",
+      currency: "UYU",
+      balanceMinor: 0,
+      excluded: false,
+      archivedAt: null,
+      cardClosingDay: null,
+      cardDueDay: null,
+    });
+    const usd = newAccount({
+      name: "Dólares",
+      type: "liquid",
+      currency: "USD",
+      balanceMinor: 0,
+      excluded: false,
+      archivedAt: null,
+      cardClosingDay: null,
+      cardDueDay: null,
+    });
+    const card = newAccount({
+      name: "Visa",
+      type: "credit_card",
+      currency: "UYU",
+      balanceMinor: 0,
+      excluded: false,
+      archivedAt: null,
+      cardClosingDay: 5,
+      cardDueDay: 20,
+    });
+    data.accounts = [cash, usd, card];
+    data.settings.rates = { USD: 40 };
+    const baseTx = {
+      date: "2026-03-10",
+      payee: "Movimiento",
+      categoryName: "Otros",
+      notes: "",
+      tags: [],
+      isReceivable: false,
+      debtor: null,
+      dueDate: null,
+      receivableSettledAt: null,
+      excluded: false,
+      splitGroup: null,
+      splitParentId: null,
+      amountExpression: null,
+      installmentIndex: null,
+      installmentCount: null,
+      dedupeHash: null,
+    };
+    const cashTx = newTransaction({
+      ...baseTx,
+      accountId: cash.id,
+      amountMinor: -100,
+    });
+    const usdTx = newTransaction({
+      ...baseTx,
+      accountId: usd.id,
+      amountMinor: -200,
+    });
+    const cardTx = newTransaction({
+      ...baseTx,
+      accountId: card.id,
+      amountMinor: -300,
+    });
+    const receivableTx = newTransaction({
+      ...baseTx,
+      accountId: cash.id,
+      amountMinor: 5000,
+      isReceivable: true,
+      debtor: "Juan",
+    });
+    data.transactions = [cashTx, usdTx, cardTx, receivableTx];
+
+    const ids = (filters: Parameters<typeof filterTransactions>[1]) =>
+      filterTransactions(data, filters).map((tx) => tx.id);
+
+    expect(ids({ mode: "all", accountIds: [cash.id, card.id] })).toEqual([
+      cashTx.id,
+      cardTx.id,
+      receivableTx.id,
+    ]);
+    expect(ids({ mode: "all", accountTypes: ["liquid"] })).toEqual([
+      cashTx.id,
+      usdTx.id,
+      receivableTx.id,
+    ]);
+    expect(
+      ids({
+        mode: "all",
+        accountIds: [cash.id, usd.id],
+        accountTypes: ["liquid"],
+      })
+    ).toEqual([cashTx.id, usdTx.id, receivableTx.id]);
+    expect(
+      ids({
+        mode: "all",
+        accountIds: [cash.id],
+        accountTypes: ["credit_card"],
+      })
+    ).toEqual([]);
+    expect(ids({ mode: "all", receivablesOnly: true })).toEqual([
+      receivableTx.id,
+    ]);
+
+    expect(
+      countActiveFilters(
+        {
+          mode: "all",
+          month: "2026-03",
+          accountIds: [cash.id],
+          accountTypes: ["liquid"],
+          receivablesOnly: true,
+          accountId: "",
+          categoryName: "",
+          tag: "",
+          sign: "all",
+          search: "",
+          includeExcluded: false,
+          showFuture: true,
+        },
+        "2026-03"
+      )
+    ).toBe(4);
   });
 });
 

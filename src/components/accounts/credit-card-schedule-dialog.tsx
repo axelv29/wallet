@@ -5,24 +5,18 @@ import { CalendarClock, CheckCircle2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogCard,
+  DialogCardBody,
+  DialogCardError,
+  DialogCardFooter,
+  DialogCardHeader,
+} from "@/components/ui/dialog-card";
+import { FormField, FormSection, SwitchRow } from "@/components/ui/form-layout";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import { SelectMenu } from "@/components/ui/select-menu";
+import { formatIsoShort } from "@/lib/domain/calendar";
 import { formatAmount } from "@/lib/local/adapters";
 import {
   addMonths,
@@ -44,6 +38,7 @@ import {
   type LocalTransaction,
 } from "@/lib/local/types";
 import { useWallet } from "@/lib/local/wallet-provider";
+import { cn } from "@/lib/utils";
 
 export function CreditCardScheduleDialog({
   open,
@@ -127,97 +122,102 @@ export function CreditCardScheduleDialog({
     setConfirmCancelPeriod(null);
   }
 
+  const currentSchedule = isCreditCard(account)
+    ? getCardSchedule(account, currentMonth())
+    : null;
+  const scheduleMessage = currentSchedule
+    ? `Cierre día ${account.cardClosingDay} hábil (${formatIsoShort(currentSchedule.closingDate)}) · Vencimiento día ${account.cardDueDay} hábil (${formatIsoShort(currentSchedule.dueDate)}). Los pagos se vinculan al período de cierre.`
+    : "Configurá día de cierre y vencimiento en la cuenta para ver los ciclos.";
+
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Ciclos de {account.name}</DialogTitle>
-            <DialogDescription>
-              Cierre día {account.cardClosingDay ?? "—"} · Vencimiento día{" "}
-              {account.cardDueDay ?? "—"}. Los pagos se vinculan al período de
-              cierre.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="max-h-[60vh] space-y-2 overflow-y-auto py-2">
-            {rows.length === 0 ? (
-              <p className="text-muted-foreground py-6 text-center text-sm">
-                Configurá día de cierre y vencimiento en la cuenta para ver los
-                ciclos.
-              </p>
-            ) : (
-              rows.map((row) => (
-                <div
-                  key={row.period}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5"
-                >
-                  <div className="space-y-0.5">
-                    <p className="flex items-center gap-2 font-medium">
-                      <CalendarClock className="text-muted-foreground size-4" />
-                      {row.period}
-                      {row.status.status === "paid" ? (
-                        <CheckCircle2 className="text-success size-4" />
-                      ) : null}
-                    </p>
-                    <p className="text-muted-foreground text-xs">
-                      {row.status.label}
-                      {row.status.detail ? ` · ${row.status.detail}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="text-right text-sm tabular-nums">
-                      <p className="font-medium">
-                        {formatAmount(
-                          row.total,
-                          data.settings,
-                          account.currency
-                        )}
-                      </p>
-                      {row.paid > 0 ? (
+      <Dialog open={open && !payPeriod} onOpenChange={onOpenChange}>
+        <DialogCard className="sm:max-w-xl">
+          <DialogCardHeader
+            title={`Ciclos de ${account.name}`}
+            description={scheduleMessage}
+          />
+          <DialogCardBody>
+            <FormSection title="Períodos" hint={scheduleMessage}>
+              <p className="text-muted-foreground text-xs">{scheduleMessage}</p>
+              {rows.length === 0 ? (
+                <p className="text-muted-foreground py-6 text-center text-xs">
+                  Configurá día de cierre y vencimiento en la cuenta para ver
+                  los ciclos.
+                </p>
+              ) : (
+                <div className="border-border/60 divide-border/60 divide-y overflow-hidden rounded-lg border">
+                  {rows.map((row) => (
+                    <div
+                      key={row.period}
+                      className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="flex items-center gap-1.5 text-sm font-medium">
+                          <CalendarClock className="text-muted-foreground size-3.5" />
+                          {row.period}
+                          {row.status.status === "paid" ? (
+                            <CheckCircle2 className="text-success size-3.5" />
+                          ) : null}
+                        </p>
                         <p className="text-muted-foreground text-xs">
-                          Pagado{" "}
-                          {formatAmount(
-                            row.paid,
-                            data.settings,
-                            account.currency
-                          )}
-                          {row.remaining > 0
-                            ? ` · Restan ${formatAmount(
-                                row.remaining,
+                          {row.status.label}
+                          {row.status.detail ? ` · ${row.status.detail}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="text-right text-sm tabular-nums">
+                          <p className="font-medium">
+                            {formatAmount(
+                              row.total,
+                              data.settings,
+                              account.currency
+                            )}
+                          </p>
+                          {row.paid > 0 ? (
+                            <p className="text-muted-foreground text-xs">
+                              Pagado{" "}
+                              {formatAmount(
+                                row.paid,
                                 data.settings,
                                 account.currency
-                              )}`
-                            : ""}
-                        </p>
-                      ) : null}
+                              )}
+                              {row.remaining > 0
+                                ? ` · Restan ${formatAmount(
+                                    row.remaining,
+                                    data.settings,
+                                    account.currency
+                                  )}`
+                                : ""}
+                            </p>
+                          ) : null}
+                        </div>
+                        {row.remaining > 0 && row.schedule ? (
+                          <Button
+                            size="xs"
+                            onClick={() => setPayPeriod(row.period)}
+                          >
+                            Pagar
+                          </Button>
+                        ) : null}
+                        {row.paid > 0 ? (
+                          <Button
+                            size="icon-xs"
+                            variant="ghost"
+                            aria-label={`Cancelar pagos de ${row.period}`}
+                            onClick={() => setConfirmCancelPeriod(row.period)}
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
-                    {row.remaining > 0 && row.schedule ? (
-                      <Button
-                        size="xs"
-                        onClick={() => {
-                          onOpenChange(false);
-                          setPayPeriod(row.period);
-                        }}
-                      >
-                        Pagar
-                      </Button>
-                    ) : null}
-                    {row.paid > 0 ? (
-                      <Button
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label={`Cancelar pagos de ${row.period}`}
-                        onClick={() => setConfirmCancelPeriod(row.period)}
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
-                    ) : null}
-                  </div>
+                  ))}
                 </div>
-              ))
-            )}
-          </div>
-        </DialogContent>
+              )}
+            </FormSection>
+          </DialogCardBody>
+        </DialogCard>
       </Dialog>
 
       <PaymentDialog
@@ -230,15 +230,16 @@ export function CreditCardScheduleDialog({
         open={Boolean(confirmCancelPeriod)}
         onOpenChange={(v) => !v && setConfirmCancelPeriod(null)}
       >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Cancelar pagos</DialogTitle>
-            <DialogDescription>
-              Se eliminarán los pagos y multas del período {confirmCancelPeriod}{" "}
-              y se revertirá el débito en la cuenta de origen.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
+        <DialogCard className="sm:max-w-md">
+          <DialogCardHeader
+            title="Cancelar pagos"
+            description={`Se eliminarán los pagos y multas del período ${confirmCancelPeriod} y se revertirá el débito en la cuenta de origen.`}
+          />
+          <DialogCardBody className="text-muted-foreground py-4 text-xs leading-relaxed">
+            Se eliminarán los pagos y multas del período {confirmCancelPeriod} y
+            se revertirá el débito en la cuenta de origen.
+          </DialogCardBody>
+          <DialogCardFooter>
             <Button
               variant="outline"
               onClick={() => setConfirmCancelPeriod(null)}
@@ -253,8 +254,8 @@ export function CreditCardScheduleDialog({
             >
               Eliminar pagos
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          </DialogCardFooter>
+        </DialogCard>
       </Dialog>
     </>
   );
@@ -435,151 +436,166 @@ function PaymentDialog({
     handleOpenChange(false);
   }
 
+  const summaryDescription = `${account.name} · Deuda ${formatAmount(debtMinor, data.settings, account.currency)}${paidMinor > 0 ? ` · Pagado ${formatAmount(paidMinor, data.settings, account.currency)}` : ""}`;
+  const sourceOptions = [
+    ...sourceAccounts.map((acc) => ({ value: acc.id, label: acc.name })),
+    { value: "other", label: "Otro medio" },
+  ];
+
   return (
     <Dialog open={Boolean(period)} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Pagar ciclo {period}</DialogTitle>
-          <DialogDescription>
-            {account.name} · Deuda{" "}
-            {formatAmount(debtMinor, data.settings, account.currency)}
-            {paidMinor > 0
-              ? ` · Pagado ${formatAmount(paidMinor, data.settings, account.currency)}`
-              : ""}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-4 py-2">
-          <div className="bg-muted/50 flex items-center justify-between rounded-lg px-3 py-2 text-sm">
-            <span className="text-muted-foreground">Restante</span>
-            <span className="font-medium tabular-nums">
-              {formatAmount(remainingMinor, data.settings, account.currency)}
-            </span>
-          </div>
-          <div className="grid gap-2">
-            <Label>Tipo de pago</Label>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant={paymentType === "total" ? "default" : "outline"}
-                onClick={() => {
-                  setPaymentType("total");
-                  setError(null);
-                }}
-              >
-                Total
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={paymentType === "partial" ? "default" : "outline"}
-                onClick={() => {
-                  setPaymentType("partial");
-                  setPartialAmount(
-                    remainingMinor > 0
-                      ? (remainingMinor / 100).toString().replace(".", ",")
-                      : ""
-                  );
-                  setError(null);
-                }}
-              >
-                Parcial
-              </Button>
+      <DialogCard className="sm:max-w-md">
+        <DialogCardHeader
+          title={`Pagar ciclo ${period}`}
+          description={summaryDescription}
+        />
+        {error ? <DialogCardError>{error}</DialogCardError> : null}
+        <DialogCardBody>
+          <FormSection title="Resumen">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-muted/40 rounded-lg px-3 py-2">
+                <p className="text-muted-foreground text-xs font-medium">
+                  Restante
+                </p>
+                <p className="mt-0.5 text-base font-semibold tabular-nums">
+                  {formatAmount(
+                    remainingMinor,
+                    data.settings,
+                    account.currency
+                  )}
+                </p>
+              </div>
+              <div className="border-border/60 rounded-lg border px-3 py-2">
+                <p className="text-muted-foreground text-xs font-medium">
+                  Total del pago
+                </p>
+                <p className="mt-0.5 text-base font-semibold tabular-nums">
+                  {formatAmount(
+                    amountMinor + fineMinor,
+                    data.settings,
+                    account.currency
+                  )}
+                </p>
+              </div>
             </div>
-          </div>
-          {paymentType === "partial" ? (
-            <div className="grid gap-2">
-              <Label htmlFor="cc-pay-amount">Monto a pagar</Label>
+          </FormSection>
+
+          <FormSection title="Datos del pago">
+            <FormField label="Tipo de pago">
+              <div
+                role="radiogroup"
+                aria-label="Tipo de pago"
+                className="bg-muted grid h-8 grid-cols-2 gap-1 rounded-lg p-0.5"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={paymentType === "total"}
+                  onClick={() => {
+                    setPaymentType("total");
+                    setError(null);
+                  }}
+                  className={cn(
+                    "focus-visible:ring-muted-foreground/20 inline-flex h-7 items-center justify-center rounded-md text-xs font-medium transition-colors outline-none focus-visible:ring-2",
+                    paymentType === "total"
+                      ? "bg-card text-foreground shadow-card"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Total
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={paymentType === "partial"}
+                  onClick={() => {
+                    setPaymentType("partial");
+                    setPartialAmount(
+                      remainingMinor > 0
+                        ? (remainingMinor / 100).toString().replace(".", ",")
+                        : ""
+                    );
+                    setError(null);
+                  }}
+                  className={cn(
+                    "focus-visible:ring-muted-foreground/20 inline-flex h-7 items-center justify-center rounded-md text-xs font-medium transition-colors outline-none focus-visible:ring-2",
+                    paymentType === "partial"
+                      ? "bg-card text-foreground shadow-card"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Parcial
+                </button>
+              </div>
+            </FormField>
+            {paymentType === "partial" ? (
+              <FormField label="Monto a pagar" htmlFor="cc-pay-amount">
+                <Input
+                  id="cc-pay-amount"
+                  inputMode="decimal"
+                  value={partialAmount}
+                  onChange={(e) => setPartialAmount(e.target.value)}
+                  placeholder="0,00"
+                  autoComplete="off"
+                />
+              </FormField>
+            ) : null}
+            <FormField label="Cuenta de origen" htmlFor="cc-pay-source">
+              <SelectMenu
+                id="cc-pay-source"
+                value={effectiveSource}
+                onChange={setSourceId}
+                options={sourceOptions}
+              />
+            </FormField>
+            <FormField label="Beneficiario" htmlFor="cc-pay-payee">
               <Input
-                id="cc-pay-amount"
-                inputMode="decimal"
-                value={partialAmount}
-                onChange={(e) => setPartialAmount(e.target.value)}
-                placeholder="0,00"
+                id="cc-pay-payee"
+                value={effectivePayee}
+                onChange={(e) => setPayee(e.target.value)}
                 autoComplete="off"
               />
-            </div>
-          ) : null}
-          <div className="grid gap-2">
-            <Label>Cuenta de origen</Label>
-            <Select value={effectiveSource} onValueChange={setSourceId}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {sourceAccounts.map((acc) => (
-                  <SelectItem key={acc.id} value={acc.id}>
-                    {acc.name}
-                  </SelectItem>
-                ))}
-                <SelectItem value="other">Otro medio</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="cc-pay-payee">Beneficiario</Label>
-            <Input
-              id="cc-pay-payee"
-              value={effectivePayee}
-              onChange={(e) => setPayee(e.target.value)}
-              autoComplete="off"
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="cc-pay-notes">Notas</Label>
-            <Input
-              id="cc-pay-notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              autoComplete="off"
-            />
-          </div>
+            </FormField>
+            <FormField label="Notas" htmlFor="cc-pay-notes">
+              <Input
+                id="cc-pay-notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                autoComplete="off"
+              />
+            </FormField>
+          </FormSection>
+
           {isOverdue ? (
-            <div className="space-y-2 rounded-lg border px-3 py-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="cc-pay-fine">
-                  Multa por pago fuera de fecha
-                </Label>
-                <Switch
-                  id="cc-pay-fine"
-                  checked={applyFine}
-                  onCheckedChange={setApplyFine}
-                />
-              </div>
-              {applyFine ? (
+            <FormSection
+              title="Recargo por mora"
+              hint="Si el pago está fuera de fecha, podés aplicar una multa."
+            >
+              <SwitchRow
+                id="cc-pay-fine"
+                label="Multa por pago fuera de fecha"
+                checked={applyFine}
+                onCheckedChange={setApplyFine}
+              >
                 <Input
                   inputMode="decimal"
                   value={fineAmount}
                   onChange={(e) => setFineAmount(e.target.value)}
                   placeholder="0,00"
                   autoComplete="off"
+                  aria-label="Monto de la multa"
                 />
-              ) : null}
-            </div>
+              </SwitchRow>
+            </FormSection>
           ) : null}
-          <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
-            <span className="text-muted-foreground">Total del pago</span>
-            <span className="font-medium tabular-nums">
-              {formatAmount(
-                amountMinor + fineMinor,
-                data.settings,
-                account.currency
-              )}
-            </span>
-          </div>
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </div>
-        <DialogFooter>
+        </DialogCardBody>
+        <DialogCardFooter>
           <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancelar
           </Button>
           <Button onClick={confirm}>Registrar pago</Button>
-        </DialogFooter>
-      </DialogContent>
+        </DialogCardFooter>
+      </DialogCard>
     </Dialog>
   );
 }

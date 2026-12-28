@@ -25,7 +25,7 @@ export function heatMixPercent(bucket: number): number {
   return HEAT_MIX_PERCENTS[clamped];
 }
 
-/** Fondo secuencial mango (--chart-1) mezclado con la superficie de card. */
+/** Fondo secuencial neutro (--chart-1) mezclado con la superficie de card. */
 export function heatBackground(bucket: number): string {
   const percent = heatMixPercent(bucket);
   if (percent === 0) return "var(--muted)";

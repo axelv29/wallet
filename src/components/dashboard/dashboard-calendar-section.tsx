@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MonthPicker } from "@/components/ui/month-picker";
 import { addMonths } from "@/lib/local/credit-card";
-import type { CalendarInsights } from "@/lib/local/dashboard";
+import type { CalendarInsights as CalendarInsightsData } from "@/lib/local/dashboard";
 
 import { CalendarHeatmap } from "./calendar-heatmap";
+import { CalendarInsights } from "./calendar-insights";
+import { WeekdayRadarChart } from "./weekday-radar-chart";
 
 export function DashboardCalendarSection({
   calendar,
@@ -18,7 +20,7 @@ export function DashboardCalendarSection({
   format,
   onSelectDay,
 }: {
-  calendar: CalendarInsights;
+  calendar: CalendarInsightsData;
   calendarMonth: string;
   onCalendarMonthChange: (month: string) => void;
   today: string;
@@ -56,12 +58,25 @@ export function DashboardCalendarSection({
         </div>
       </CardHeader>
       <CardContent>
-        <CalendarHeatmap
-          insights={calendar}
-          today={today}
-          format={format}
-          onSelectDay={onSelectDay}
-        />
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-[minmax(0,300px)_minmax(0,260px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,340px)_minmax(0,280px)_minmax(0,1fr)]">
+          <CalendarHeatmap
+            insights={calendar}
+            today={today}
+            format={format}
+            onSelectDay={onSelectDay}
+          />
+
+          <div className="min-w-0 md:border-l md:pl-6">
+            <WeekdayRadarChart
+              weekdayAvgs={calendar.weekdayAvgs}
+              format={format}
+            />
+          </div>
+
+          <div className="min-w-0 border-t pt-5 md:col-span-2 xl:col-span-1 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6">
+            <CalendarInsights insights={calendar} format={format} />
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

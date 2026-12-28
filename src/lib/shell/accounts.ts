@@ -15,7 +15,6 @@ export interface SidebarAccountRow {
 export interface SidebarAccountGroup {
   key: string;
   label: string;
-  quickAddType: string;
   accounts: SidebarAccountRow[];
   totalMinor: number | null;
 }
@@ -50,25 +49,21 @@ export function buildSidebarAccountGroups(
   const definitions: {
     key: string;
     label: string;
-    quickAddType: string;
     match: (account: LocalAccount) => boolean;
   }[] = [
     {
       key: "liquid",
       label: "Líquidas",
-      quickAddType: "liquid",
       match: (account) => account.type !== "credit_card" && !account.customType,
     },
     {
       key: "credit_card",
       label: "Tarjetas de crédito",
-      quickAddType: "credit_card",
       match: (account) => account.type === "credit_card",
     },
     ...customLabels.map((label) => ({
       key: `custom:${label}`,
       label,
-      quickAddType: `custom:${label}`,
       match: (account: LocalAccount) => account.customType === label,
     })),
   ];
@@ -94,7 +89,6 @@ export function buildSidebarAccountGroups(
     return {
       key: definition.key,
       label: definition.label,
-      quickAddType: definition.quickAddType,
       accounts: rows,
       totalMinor,
     };

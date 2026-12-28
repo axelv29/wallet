@@ -1,17 +1,21 @@
 "use client";
 
-import { useMemo } from "react";
+import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboardIcon,
+  ArrowLeftRightIcon,
+  ChartColumnIcon,
+  CircleHelp,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
-  ReceiptTextIcon,
   SettingsIcon,
+  WalletIcon,
 } from "lucide-react";
 
+import { BrandMark } from "./brand-mark";
+import { HelpDialog } from "./help-dialog";
 import { SidebarAccounts } from "./sidebar-accounts";
 import { SidebarPeriodSelect } from "./sidebar-period-select";
 import { useShell } from "./shell-provider";
@@ -26,8 +30,9 @@ import { useWallet } from "@/lib/local/wallet-provider";
 import { cn } from "cn";
 
 const navItems = [
-  { href: "/", label: "Este mes", icon: LayoutDashboardIcon },
-  { href: "/transactions", label: "Movimientos", icon: ReceiptTextIcon },
+  { href: "/", label: "Estadísticas", icon: ChartColumnIcon },
+  { href: "/transactions", label: "Movimientos", icon: ArrowLeftRightIcon },
+  { href: "/accounts", label: "Cuentas", icon: WalletIcon },
 ] as const;
 
 function isActive(pathname: string, href: string) {
@@ -40,7 +45,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <nav
-      className="flex flex-col gap-0.5 px-3"
+      className="mt-3 flex flex-col gap-0.5"
       aria-label="Navegación principal"
     >
       {navItems.map((item) => {
@@ -52,11 +57,10 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "text-sidebar-foreground/65 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors",
-              "hover:bg-sidebar-accent/45 hover:text-sidebar-foreground",
-              "focus-visible:ring-sidebar-ring focus-visible:ring-2 focus-visible:outline-none",
+              "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground flex w-full items-center gap-2.5 rounded-none px-4 py-1.5 text-sm font-medium transition-colors",
+              "focus-visible:ring-sidebar-ring focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
               active &&
-                "bg-sidebar-accent/70 text-sidebar-accent-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
+                "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             )}
           >
             <item.icon className="size-4 shrink-0" />
@@ -78,20 +82,16 @@ export function SidebarContent({
   onToggle?: () => void;
 }) {
   const { data } = useWallet();
-  const { openQuickTransaction } = useShell();
+  const { openQuickAccount, openQuickTransaction } = useShell();
+  const [helpOpen, setHelpOpen] = useState(false);
   const balances = useMemo(() => computeWalletBalances(data), [data]);
   const toggleLabel = expanded ? "Colapsar menú" : "Fijar menú abierto";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-2.5 px-4 pt-4 pb-3">
-        <span
-          aria-hidden="true"
-          className="bg-sidebar-primary text-sidebar-primary-foreground font-heading flex size-7 shrink-0 items-center justify-center rounded-md text-xs font-bold"
-        >
-          {brand.name.charAt(0)}
-        </span>
-        <span className="font-heading text-[15px] font-semibold tracking-tight">
+        <BrandMark />
+        <span className="text-sm font-semibold tracking-tight">
           {brand.name}
         </span>
         {onToggle ? (
@@ -115,12 +115,12 @@ export function SidebarContent({
       </div>
 
       <div className="px-4 pb-2.5">
-        <div className="text-muted-foreground text-[10px] font-medium tracking-[0.08em] uppercase">
+        <div className="text-muted-foreground text-sm font-medium">
           Patrimonio neto
         </div>
         <div
           className={cn(
-            "mt-0.5 text-sm font-medium tabular-nums",
+            "mt-0.5 text-lg font-semibold tracking-tight tabular-nums",
             balances.netWorthMinor < 0 && "text-destructive"
           )}
         >
@@ -131,29 +131,28 @@ export function SidebarContent({
 
       <SidebarNav onNavigate={onNavigate} />
 
-      <div className="mt-2 min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        <SidebarAccounts onNavigate={onNavigate} />
+      <div className="mt-10 min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+        <Suspense fallback={null}>
+          <SidebarAccounts onNavigate={onNavigate} />
+        </Suspense>
       </div>
 
       <div className="border-sidebar-border flex flex-col gap-0.5 border-t px-3 py-2">
-        <div className="flex items-center justify-between gap-2">
-          <Link
-            href="/settings"
-            onClick={onNavigate}
-            className="text-sidebar-foreground/65 hover:bg-sidebar-accent/45 hover:text-sidebar-foreground focus-visible:ring-sidebar-ring flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
-          >
-            <SettingsIcon className="size-4" />
-            Ajustes
-          </Link>
-          <div className="flex items-center gap-1">
-            {isSupabaseConfigured() ? <SignOutButton /> : null}
-            <ThemeToggle />
-          </div>
-        </div>
         <Button
           variant="ghost"
           size="sm"
-          className="text-muted-foreground hover:bg-sidebar-accent/45 hover:text-sidebar-foreground h-7 w-full justify-start gap-2 px-2 text-xs font-normal"
+          className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground h-7 w-full justify-start gap-2 px-2 text-xs font-normal"
+          onClick={() => {
+            onNavigate?.();
+            openQuickAccount();
+          }}
+        >
+          <Plus className="size-3.5" /> Nueva cuenta
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground h-7 w-full justify-start gap-2 px-2 text-xs font-normal"
           onClick={() => {
             onNavigate?.();
             openQuickTransaction();
@@ -161,7 +160,32 @@ export function SidebarContent({
         >
           <Plus className="size-3.5" /> Nuevo movimiento
         </Button>
+        <div className="border-sidebar-border/70 mt-1 flex items-center justify-between gap-2 border-t pt-1.5">
+          <Link
+            href="/settings"
+            onClick={onNavigate}
+            className="text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-sidebar-ring flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <SettingsIcon className="size-4" />
+            Ajustes
+          </Link>
+          <div className="flex items-center gap-1">
+            {isSupabaseConfigured() ? <SignOutButton /> : null}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+              aria-label="¿Cómo funciona?"
+              title="¿Cómo funciona?"
+              onClick={() => setHelpOpen(true)}
+            >
+              <CircleHelp className="size-4" />
+            </Button>
+            <ThemeToggle />
+          </div>
+        </div>
       </div>
+      <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
     </div>
   );
 }

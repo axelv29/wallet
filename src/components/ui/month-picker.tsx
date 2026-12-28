@@ -68,10 +68,7 @@ export function MonthPicker({
           size={size}
           disabled={disabled}
           aria-label={ariaLabel ? `${ariaLabel}: ${label}` : undefined}
-          className={cn(
-            "bg-card shadow-card justify-between font-normal",
-            className
-          )}
+          className={cn("bg-card justify-between font-normal", className)}
         >
           <span className="flex items-center gap-1.5 whitespace-nowrap tabular-nums">
             <CalendarDaysIcon className="text-muted-foreground size-3.5" />
@@ -92,7 +89,7 @@ export function MonthPicker({
             <ChevronLeftIcon />
           </Button>
           <span
-            className="font-heading text-sm font-semibold tabular-nums"
+            className="text-sm font-semibold tabular-nums"
             aria-live="polite"
           >
             {viewYear}
@@ -135,7 +132,7 @@ export function MonthPicker({
         </div>
 
         <div className="border-border flex items-center justify-between border-t pt-2">
-          <span className="text-muted-foreground text-[11px]">
+          <span className="text-muted-foreground text-xs">
             {value === todayMonth ? "Mes seleccionado" : "Elegí un mes"}
           </span>
           <Button

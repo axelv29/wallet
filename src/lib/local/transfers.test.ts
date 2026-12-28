@@ -56,6 +56,8 @@ describe("transfers", () => {
     );
     expect(inTx.amountMinor).toBe(10000);
     expect(inTx.accountId).toBe(to.id);
+    expect(inTx.tags).toEqual(["Ahorro"]);
+    expect(outTx.tags).toEqual(["Ahorro"]);
     expect(inTx.id).not.toBe(outTx.id);
   });
 });

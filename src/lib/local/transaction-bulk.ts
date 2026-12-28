@@ -1,4 +1,5 @@
 import { DEFAULT_TAG_COLOR } from "@/lib/design/palette";
+import { isValidIsoDate } from "@/lib/domain/dates";
 import type { LocalTag, LocalTransaction } from "./types";
 
 export function toggleSelectedId(selected: string[], id: string): string[] {
@@ -91,4 +92,87 @@ export function addTagToSelection(
       ? { ...tx, tags: [...tx.tags, name] }
       : tx
   );
+}
+
+export interface BulkEditPatch {
+  date?: string;
+  accountId?: string;
+  payee?: string;
+  categoryName?: string;
+  amountMinor?: number;
+  notes?: string;
+  tags?: string[];
+}
+
+/** Campos aplicados: solo los definidos; `tags` reemplaza la lista completa. */
+export function applyBulkEdit(
+  transactions: LocalTransaction[],
+  ids: string[],
+  patch: BulkEditPatch,
+  options: { validAccountIds?: string[]; updatedAt?: string } = {}
+): LocalTransaction[] {
+  const hasField = (Object.keys(patch) as (keyof BulkEditPatch)[]).some(
+    (key) => patch[key] !== undefined
+  );
+  if (!hasField || ids.length === 0) return transactions;
+
+  if (patch.date !== undefined && !isValidIsoDate(patch.date)) {
+    return transactions;
+  }
+  if (patch.accountId !== undefined) {
+    if (!patch.accountId) return transactions;
+    if (
+      options.validAccountIds &&
+      !options.validAccountIds.includes(patch.accountId)
+    ) {
+      return transactions;
+    }
+  }
+  if (
+    patch.amountMinor !== undefined &&
+    (!Number.isInteger(patch.amountMinor) || patch.amountMinor === 0)
+  ) {
+    return transactions;
+  }
+  if (patch.payee !== undefined && patch.payee.length > 200) {
+    return transactions;
+  }
+  if (patch.notes !== undefined && patch.notes.length > 2000) {
+    return transactions;
+  }
+  if (patch.categoryName !== undefined && patch.categoryName.length > 120) {
+    return transactions;
+  }
+
+  const categoryName =
+    patch.categoryName !== undefined
+      ? patch.categoryName.trim() || "Sin asignar"
+      : undefined;
+  const payee = patch.payee !== undefined ? patch.payee.trim() : undefined;
+  const notes = patch.notes !== undefined ? patch.notes.trim() : undefined;
+  const tags =
+    patch.tags !== undefined
+      ? Array.from(new Set(patch.tags.map((tag) => tag.trim()).filter(Boolean)))
+      : undefined;
+  const updatedAt = options.updatedAt ?? new Date().toISOString();
+  const idSet = new Set(ids);
+
+  return transactions.map((tx) => {
+    if (!idSet.has(tx.id)) return tx;
+    const next: LocalTransaction = { ...tx, updatedAt };
+    if (patch.date !== undefined) next.date = patch.date;
+    if (patch.accountId !== undefined) {
+      if (patch.accountId !== tx.accountId) next.closingPeriod = null;
+      next.accountId = patch.accountId;
+    }
+    if (payee !== undefined) next.payee = payee;
+    if (categoryName !== undefined) next.categoryName = categoryName;
+    if (patch.amountMinor !== undefined) {
+      next.amountMinor = patch.amountMinor;
+      next.amountExpression = null;
+    }
+    if (notes !== undefined) next.notes = notes;
+    if (tags !== undefined) next.tags = tags;
+    return next;
+  });
 }

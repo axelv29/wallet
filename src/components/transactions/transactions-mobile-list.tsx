@@ -26,7 +26,7 @@ export function TransactionsMobileList({
   handlers: TransactionRowHandlers;
 }) {
   return (
-    <div className="divide-border bg-card shadow-card flex flex-col divide-y rounded-lg lg:hidden">
+    <div className="divide-border bg-card shadow-card flex flex-col divide-y overflow-hidden rounded-xl border lg:hidden">
       {rows.map((tx) => {
         const account = accountsById.get(tx.accountId);
         return (
@@ -46,18 +46,18 @@ export function TransactionsMobileList({
               className="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="truncate text-[13px] font-medium">
+                <span className="truncate text-sm font-medium">
                   {tx.payee || "Sin beneficiario"}
                 </span>
                 <span
-                  className={`shrink-0 text-[13px] font-medium tabular-nums ${
+                  className={`shrink-0 text-sm font-medium tabular-nums ${
                     tx.amountMinor >= 0 ? "text-success" : ""
                   }`}
                 >
                   {formatTxAmount(tx)}
                 </span>
               </div>
-              <span className="text-muted-foreground text-[11px]">
+              <span className="text-muted-foreground text-xs">
                 {tx.date} · {account?.name ?? "Cuenta eliminada"} ·{" "}
                 {tx.categoryName}
               </span>

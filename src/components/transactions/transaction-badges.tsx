@@ -9,7 +9,6 @@ import type { LocalTransaction } from "@/lib/local/types";
 
 export function TxBadges({
   tx,
-  tagColors,
 }: {
   tx: LocalTransaction;
   tagColors: Map<string, string>;
@@ -21,26 +20,17 @@ export function TxBadges({
       {tx.tags
         .filter((tag) => tag !== CARD_PAYMENT_TAG && tag !== "Oculto")
         .map((tag) => (
-          <Badge
-            key={tag}
-            variant="outline"
-            className="px-1.5 text-[10px]"
-            style={
-              tagColors.has(tag)
-                ? { borderColor: tagColors.get(tag), color: tagColors.get(tag) }
-                : undefined
-            }
-          >
+          <Badge key={tag} variant="outline" className="px-1.5">
             #{tag}
           </Badge>
         ))}
       {tx.tags.includes(CARD_PAYMENT_TAG) ? (
-        <Badge variant="secondary" className="px-1.5 text-[10px]">
+        <Badge variant="secondary" className="px-1.5">
           Pago TC
         </Badge>
       ) : null}
       {tx.installmentCount && tx.installmentCount >= 2 ? (
-        <Badge variant="outline" className="px-1.5 text-[10px]">
+        <Badge variant="outline" className="px-1.5">
           <CalendarClock className="size-3" />
           {tx.installmentIndex ?? 1}/{tx.installmentCount}
         </Badge>
@@ -48,7 +38,7 @@ export function TxBadges({
       {tx.isReceivable ? (
         <Badge
           variant={status === "overdue" ? "destructive" : "secondary"}
-          className="px-1.5 text-[10px]"
+          className="px-1.5"
         >
           <HandCoins className="size-3" />
           {status === "settled"
@@ -61,7 +51,7 @@ export function TxBadges({
         </Badge>
       ) : null}
       {tx.excluded ? (
-        <Badge variant="outline" className="px-1.5 text-[10px] opacity-70">
+        <Badge variant="outline" className="px-1.5 opacity-70">
           <EyeOff className="size-3" />
           Excluido
         </Badge>

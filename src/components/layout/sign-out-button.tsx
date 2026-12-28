@@ -12,6 +12,7 @@ export function SignOutButton() {
         type="submit"
         variant="ghost"
         size="icon-sm"
+        className="text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
         aria-label="Cerrar sesión"
         title="Cerrar sesión"
       >

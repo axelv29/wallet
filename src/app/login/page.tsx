@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { BrandMark } from "@/components/layout/brand-mark";
 import {
   Card,
   CardContent,
@@ -47,12 +48,7 @@ export default async function LoginPage({
     <main className="bg-background flex min-h-dvh items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center gap-2 text-center">
-          <span
-            aria-hidden="true"
-            className="bg-primary text-primary-foreground flex size-11 items-center justify-center rounded-xl text-lg font-bold"
-          >
-            {brand.name.charAt(0)}
-          </span>
+          <BrandMark className="size-11 rounded-xl" iconClassName="size-6" />
           <h1 className="text-2xl font-semibold tracking-tight">
             {brand.name}
           </h1>

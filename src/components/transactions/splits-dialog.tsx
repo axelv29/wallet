@@ -2,30 +2,30 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Plus, Scissors, Trash2 } from "lucide-react";
+import { Check, Plus, Scissors, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogCard,
+  DialogCardBody,
+  DialogCardError,
+  DialogCardFooter,
+  DialogCardHeader,
+} from "@/components/ui/dialog-card";
+import { FormSection } from "@/components/ui/form-layout";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { formatAmount } from "@/lib/local/adapters";
 import { evaluateAmountExpression } from "@/lib/local/expressions";
+import {
+  computeSplitRemainder,
+  distributeSplitAmounts,
+  formatSplitInput,
+  splitRemainderError,
+} from "@/lib/local/split-math";
 import {
   commitSplits,
   getSplitChildren,
@@ -33,6 +33,7 @@ import {
 } from "@/lib/local/transactions-ops";
 import type { LocalTransaction, LocalWalletData } from "@/lib/local/types";
 import { useWallet } from "@/lib/local/wallet-provider";
+import { cn } from "@/lib/utils";
 
 interface DraftRow extends SplitDraft {
   key: string;
@@ -43,11 +44,28 @@ function toDraft(child: LocalTransaction): DraftRow {
   return {
     key: child.id,
     amountMinor: Math.abs(child.amountMinor),
-    input: (Math.abs(child.amountMinor) / 100).toString().replace(".", ","),
+    input: formatSplitInput(Math.abs(child.amountMinor)),
     notes: child.notes,
     tags: [...child.tags],
     categoryName: child.categoryName,
   };
+}
+
+function syncRemainder(rows: DraftRow[], totalMinor: number): DraftRow[] {
+  if (rows.length === 0) return rows;
+  const remainder = computeSplitRemainder(
+    totalMinor,
+    rows.slice(0, -1).map((row) => row.amountMinor)
+  );
+  return rows.map((row, index) =>
+    index === rows.length - 1
+      ? {
+          ...row,
+          amountMinor: remainder,
+          input: formatSplitInput(remainder),
+        }
+      : row
+  );
 }
 
 export function SplitsDialog({
@@ -68,26 +86,31 @@ export function SplitsDialog({
     : null;
   const totalMinor = parent ? Math.abs(parent.amountMinor) : 0;
   const currency = data.settings.currency;
-  const assignedMinor = rows.reduce((sum, row) => sum + row.amountMinor, 0);
-  const remainingMinor = totalMinor - assignedMinor;
+  const otherMinor = rows.slice(0, Math.max(0, rows.length - 1));
+  const remainderMinor = computeSplitRemainder(
+    totalMinor,
+    otherMinor.map((row) => row.amountMinor)
+  );
+  const assignedMinor = totalMinor - remainderMinor;
 
   function handleOpenChange(next: boolean) {
     if (next && parent) {
+      const total = Math.abs(parent.amountMinor);
       const children = getSplitChildren(data.transactions, parent.id);
-      setRows(
+      const initial: DraftRow[] =
         children.length > 0
           ? children.map(toDraft)
           : [
               {
                 key: crypto.randomUUID(),
-                amountMinor: 0,
-                input: "",
+                amountMinor: total,
+                input: formatSplitInput(total),
                 notes: "",
                 tags: [],
                 categoryName: parent.categoryName,
               },
-            ]
-      );
+            ];
+      setRows(syncRemainder(initial, total));
       setError(null);
     }
     onOpenChange(next);
@@ -103,53 +126,77 @@ export function SplitsDialog({
     const minor = input.trim()
       ? evaluateAmountExpression(input, currency)
       : null;
-    updateRow(row.key, {
-      input,
-      amountMinor: minor === null ? 0 : Math.abs(minor),
+    setRows((current) => {
+      const next = current.map((item) =>
+        item.key === row.key
+          ? {
+              ...item,
+              input,
+              amountMinor: minor === null ? 0 : Math.abs(minor),
+            }
+          : item
+      );
+      return syncRemainder(next, totalMinor);
     });
   }
 
   function distributeEqually() {
     if (rows.length === 0 || totalMinor === 0) return;
-    const per = Math.floor(totalMinor / rows.length);
-    setRows((current) =>
-      current.map((row, index) => {
-        const amountMinor =
-          index === current.length - 1
-            ? totalMinor - per * (current.length - 1)
-            : per;
-        return {
-          ...row,
-          amountMinor,
-          input: (amountMinor / 100).toString().replace(".", ","),
-        };
-      })
-    );
+    setRows((current) => {
+      const amounts = distributeSplitAmounts(totalMinor, current.length);
+      return current.map((row, index) => ({
+        ...row,
+        amountMinor: amounts[index] ?? 0,
+        input: formatSplitInput(amounts[index] ?? 0),
+      }));
+    });
     setError(null);
   }
 
   function addRow() {
-    setRows((current) => [
-      ...current,
-      {
+    setRows((current) => {
+      const newRow: DraftRow = {
         key: crypto.randomUUID(),
         amountMinor: 0,
         input: "",
         notes: "",
         tags: [],
         categoryName: parent?.categoryName ?? "Sin asignar",
-      },
-    ]);
+      };
+      if (current.length === 0) return [newRow];
+      const next = [
+        ...current.slice(0, -1),
+        newRow,
+        current[current.length - 1]!,
+      ];
+      return syncRemainder(next, totalMinor);
+    });
   }
 
   function removeRow(key: string) {
-    setRows((current) =>
-      current.length <= 1 ? current : current.filter((row) => row.key !== key)
-    );
+    setRows((current) => {
+      if (current.length <= 1) return current;
+      if (current[current.length - 1]?.key === key) return current;
+      return syncRemainder(
+        current.filter((row) => row.key !== key),
+        totalMinor
+      );
+    });
   }
 
   function save() {
     if (!parent) return;
+    if (rows.length < 2) {
+      setError("Agregá al menos una fila para dividir el movimiento.");
+      return;
+    }
+    const remainderError = splitRemainderError(remainderMinor);
+    if (remainderError) {
+      setError(
+        `${remainderError} El desglose supera el total por ${formatAmount(Math.abs(remainderMinor), data.settings, currency)}.`
+      );
+      return;
+    }
     const valid = rows.filter((row) => row.amountMinor > 0);
     if (valid.length === 0) {
       setError("Agregá al menos un desglose con monto mayor a cero.");
@@ -163,12 +210,6 @@ export function SplitsDialog({
       )
     ) {
       setError("Revisá los montos ingresados.");
-      return;
-    }
-    if (assignedMinor !== totalMinor) {
-      setError(
-        `El desglose debe sumar ${formatAmount(totalMinor, data.settings, currency)}; falta o sobra ${formatAmount(Math.abs(remainingMinor), data.settings, currency)}.`
-      );
       return;
     }
     update((current: LocalWalletData) => ({
@@ -200,151 +241,180 @@ export function SplitsDialog({
     onOpenChange(false);
   }
 
+  const categoryOptions = data.categories.map((category) => ({
+    value: category.name,
+    label: category.name,
+  }));
+  const summary = parent
+    ? `${parent.payee || "Movimiento"} · ${parent.date} · Total ${formatAmount(totalMinor, data.settings, currency)}`
+    : "";
+  const statusText =
+    remainderMinor < 0
+      ? `Excedido por ${formatAmount(Math.abs(remainderMinor), data.settings, currency)}`
+      : remainderMinor === 0
+        ? "Completo"
+        : `Resto ${formatAmount(remainderMinor, data.settings, currency)}`;
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Desglosar movimiento</DialogTitle>
-          <DialogDescription>
-            {parent
-              ? `${parent.payee || "Movimiento"} · ${parent.date} · Total ${formatAmount(totalMinor, data.settings, currency)}`
-              : ""}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogCard className="sm:max-w-2xl">
+        <DialogCardHeader title="Desglosar movimiento" description={summary} />
+        {error ? <DialogCardError>{error}</DialogCardError> : null}
 
-        <div className="flex flex-col gap-3 py-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-muted-foreground text-xs">
-              Asignado:{" "}
-              <strong className="text-foreground tabular-nums">
-                {formatAmount(assignedMinor, data.settings, currency)}
-              </strong>{" "}
-              ·{" "}
-              {remainingMinor === 0
-                ? "Completo"
-                : `Restante ${formatAmount(remainingMinor, data.settings, currency)}`}
-            </span>
-            <div className="flex gap-2">
-              <Button size="xs" variant="outline" onClick={distributeEqually}>
-                Distribuir igual
-              </Button>
-              <Button size="xs" variant="outline" onClick={addRow}>
-                <Plus className="size-3.5" /> Agregar fila
-              </Button>
-            </div>
-          </div>
-
-          {rows.map((row, index) => (
-            <div
-              key={row.key}
-              className="flex flex-col gap-2 rounded-lg border p-3"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline">{index + 1}</Badge>
-                <div className="w-32">
-                  <Label
-                    htmlFor={`split-amount-${row.key}`}
-                    className="sr-only"
-                  >
-                    Monto
-                  </Label>
-                  <Input
-                    id={`split-amount-${row.key}`}
-                    inputMode="decimal"
-                    value={row.input}
-                    onChange={(e) => changeAmount(row, e.target.value)}
-                    placeholder="0,00"
-                    className="text-right tabular-nums"
-                  />
-                </div>
-                <div className="min-w-36 flex-1">
-                  <Label
-                    htmlFor={`split-category-${row.key}`}
-                    className="sr-only"
-                  >
-                    Categoría
-                  </Label>
-                  <Select
-                    value={row.categoryName}
-                    onValueChange={(v) =>
-                      updateRow(row.key, { categoryName: v })
-                    }
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {data.categories.map((category) => (
-                        <SelectItem key={category.id} value={category.name}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  onClick={() => removeRow(row.key)}
-                  aria-label="Quitar fila"
-                  disabled={rows.length <= 1}
-                >
-                  <Trash2 className="size-3.5" />
+        <DialogCardBody>
+          <FormSection title="Distribución">
+            <div className="bg-muted/40 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2">
+              <span className="text-muted-foreground text-xs">
+                Asignado:{" "}
+                <strong className="text-foreground tabular-nums">
+                  {formatAmount(assignedMinor, data.settings, currency)}
+                </strong>{" "}
+                · {statusText}
+              </span>
+              <div className="flex flex-wrap gap-2">
+                <Button size="xs" variant="outline" onClick={distributeEqually}>
+                  Distribuir igual
+                </Button>
+                <Button size="xs" variant="outline" onClick={addRow}>
+                  <Plus className="size-3.5" /> Agregar fila
                 </Button>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <Input
-                  value={row.notes}
-                  onChange={(e) =>
-                    updateRow(row.key, { notes: e.target.value })
-                  }
-                  placeholder="Nota del desglose"
-                  className="min-w-40 flex-1"
-                  aria-label="Nota del desglose"
-                />
-                <div className="flex flex-wrap items-center gap-2">
-                  {data.tags.map((tag) => (
-                    <label
-                      key={tag.id}
-                      className="flex items-center gap-1 text-xs"
-                    >
-                      <Checkbox
-                        checked={row.tags.includes(tag.name)}
-                        onCheckedChange={(checked) =>
-                          updateRow(row.key, {
-                            tags: checked
-                              ? [...row.tags, tag.name]
-                              : row.tags.filter((name) => name !== tag.name),
-                          })
-                        }
-                      />
-                      #{tag.name}
-                    </label>
-                  ))}
-                </div>
-              </div>
             </div>
-          ))}
 
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </div>
+            <div className="border-border/60 divide-border/60 divide-y overflow-hidden rounded-lg border">
+              {rows.map((row, index) => {
+                const isRemainder = index === rows.length - 1;
+                return (
+                  <div key={row.key} className="grid gap-2.5 p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline">{index + 1}</Badge>
+                      {isRemainder ? (
+                        <Badge variant="secondary">Resto</Badge>
+                      ) : null}
+                      <div className="w-32">
+                        <Label
+                          htmlFor={`split-amount-${row.key}`}
+                          className="sr-only"
+                        >
+                          {isRemainder ? "Resto calculado" : "Monto"}
+                        </Label>
+                        <Input
+                          id={`split-amount-${row.key}`}
+                          inputMode="decimal"
+                          value={row.input}
+                          onChange={(e) => changeAmount(row, e.target.value)}
+                          readOnly={isRemainder}
+                          aria-readonly={isRemainder || undefined}
+                          placeholder="0,00"
+                          className={cn(
+                            "text-right tabular-nums",
+                            isRemainder &&
+                              "bg-muted text-muted-foreground focus-visible:ring-0"
+                          )}
+                        />
+                      </div>
+                      <div className="min-w-36 flex-1">
+                        <Label
+                          htmlFor={`split-category-${row.key}`}
+                          className="sr-only"
+                        >
+                          Categoría
+                        </Label>
+                        <SearchableSelect
+                          id={`split-category-${row.key}`}
+                          value={row.categoryName}
+                          onChange={(v) =>
+                            updateRow(row.key, { categoryName: v })
+                          }
+                          options={categoryOptions}
+                          placeholder="Categoría"
+                        />
+                      </div>
+                      <Button
+                        size="icon-xs"
+                        variant="ghost"
+                        onClick={() => removeRow(row.key)}
+                        aria-label="Quitar fila"
+                        disabled={rows.length <= 1 || isRemainder}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Input
+                        value={row.notes}
+                        onChange={(e) =>
+                          updateRow(row.key, { notes: e.target.value })
+                        }
+                        placeholder="Nota del desglose"
+                        className="min-w-40 flex-1"
+                        aria-label="Nota del desglose"
+                      />
+                      {data.tags.length > 0 ? (
+                        <div
+                          className="flex flex-wrap items-center gap-1.5"
+                          role="group"
+                          aria-label="Etiquetas del desglose"
+                        >
+                          {data.tags.map((tag) => {
+                            const checked = row.tags.includes(tag.name);
+                            return (
+                              <button
+                                key={tag.id}
+                                type="button"
+                                role="checkbox"
+                                aria-checked={checked}
+                                onClick={() =>
+                                  updateRow(row.key, {
+                                    tags: checked
+                                      ? row.tags.filter(
+                                          (name) => name !== tag.name
+                                        )
+                                      : [...row.tags, tag.name],
+                                  })
+                                }
+                                className={cn(
+                                  "focus-visible:ring-muted-foreground/20 focus-visible:ring-offset-popover inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
+                                  checked
+                                    ? "border-foreground bg-muted text-foreground"
+                                    : "border-border text-muted-foreground hover:border-input hover:text-foreground"
+                                )}
+                              >
+                                <span
+                                  className="bg-muted-foreground size-1.5 rounded-full"
+                                  aria-hidden="true"
+                                />
+                                {tag.name}
+                                {checked ? <Check className="size-3" /> : null}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </FormSection>
+        </DialogCardBody>
 
-        <DialogFooter className="justify-between gap-2 sm:justify-between">
-          <Button variant="ghost" onClick={clearSplits}>
+        <DialogCardFooter className="sm:justify-between">
+          <Button
+            variant="ghost"
+            onClick={clearSplits}
+            className="order-3 sm:order-1"
+          >
             <Scissors className="size-4" /> Quitar divisiones
           </Button>
-          <div className="flex gap-2">
+          <div className="order-1 flex w-full flex-col gap-2 sm:order-2 sm:w-auto sm:flex-row">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
             <Button onClick={save}>Guardar desglose</Button>
           </div>
-        </DialogFooter>
-      </DialogContent>
+        </DialogCardFooter>
+      </DialogCard>
     </Dialog>
   );
 }

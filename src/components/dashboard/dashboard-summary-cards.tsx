@@ -4,16 +4,51 @@ import {
   ArrowDownRightIcon,
   ArrowUpRightIcon,
   CalendarDaysIcon,
+  MinusIcon,
   PiggyBankIcon,
   ReceiptTextIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
   WalletIcon,
 } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { computeWalletBalances } from "@/lib/local/adapters";
 import { formatDeltaText, type DashboardResult } from "@/lib/local/dashboard";
-import { cn } from "cn";
 
 type WalletBalances = ReturnType<typeof computeWalletBalances>;
+
+function percentChange(current: number, previous: number) {
+  if (!previous) return null;
+  return ((current - previous) / Math.abs(previous)) * 100;
+}
+
+function DeltaBadge({ value }: { value: number | null }) {
+  const Icon =
+    value === null || value === 0
+      ? MinusIcon
+      : value > 0
+        ? TrendingUpIcon
+        : TrendingDownIcon;
+
+  return (
+    <Badge
+      variant="outline"
+      className="text-muted-foreground border-border bg-background/60 gap-1 tabular-nums shadow-none"
+    >
+      <Icon className="size-3" />
+      {value === null ? "—" : `${value > 0 ? "+" : ""}${value.toFixed(0)}%`}
+    </Badge>
+  );
+}
 
 export function DashboardSummaryCards({
   dashboard,
@@ -35,8 +70,9 @@ export function DashboardSummaryCards({
         prevTotals.netMinor,
         period.prevLabel
       ),
+      description: "Ingresos menos gastos del período",
+      delta: percentChange(totals.netMinor, prevTotals.netMinor),
       icon: WalletIcon,
-      tone: totals.netMinor >= 0 ? "positive" : "negative",
     },
     {
       label: "Ingresos",
@@ -46,8 +82,9 @@ export function DashboardSummaryCards({
         prevTotals.incomeMinor,
         period.prevLabel
       ),
+      description: "Total acreditado en el período",
+      delta: percentChange(totals.incomeMinor, prevTotals.incomeMinor),
       icon: ArrowUpRightIcon,
-      tone: "positive",
     },
     {
       label: "Gastos",
@@ -57,8 +94,9 @@ export function DashboardSummaryCards({
         prevTotals.expenseMinor,
         period.prevLabel
       ),
+      description: "Total debitado en el período",
+      delta: percentChange(totals.expenseMinor, prevTotals.expenseMinor),
       icon: ArrowDownRightIcon,
-      tone: "negative",
     },
     {
       label: "Ahorro",
@@ -68,8 +106,9 @@ export function DashboardSummaryCards({
         prevTotals.netMinor,
         period.prevLabel
       ),
+      description: "Resultado del período",
+      delta: percentChange(totals.netMinor, prevTotals.netMinor),
       icon: PiggyBankIcon,
-      tone: "default",
     },
   ] as const;
 
@@ -101,53 +140,65 @@ export function DashboardSummaryCards({
   ] as const;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <section
         aria-label="Resumen del período"
-        className="bg-card shadow-card overflow-hidden rounded-lg"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        <div className="bg-border/60 grid grid-cols-2 gap-px xl:grid-cols-4">
-          {primary.map((item) => (
-            <div key={item.label} className="bg-card px-4 py-3.5">
-              <div className="text-muted-foreground flex items-center gap-1.5 text-[10px] font-medium tracking-[0.08em] uppercase">
-                <item.icon className="text-subtle-foreground size-3.5" />
+        {primary.map((item) => (
+          <Card key={item.label} className="gap-3">
+            <CardHeader className="gap-1.5">
+              <CardDescription className="flex items-center gap-1.5 text-sm">
+                <item.icon className="size-4 shrink-0" />
                 {item.label}
-              </div>
-              <div
-                className={cn(
-                  "font-heading mt-1 text-xl font-semibold tracking-tight tabular-nums xl:text-2xl",
-                  item.tone === "positive" && "text-success",
-                  item.tone === "negative" && "text-destructive"
-                )}
-              >
+              </CardDescription>
+              <CardAction>
+                <DeltaBadge value={item.delta} />
+              </CardAction>
+              <CardTitle className="text-2xl font-semibold tracking-tight tabular-nums @[250px]/card:text-3xl">
                 {item.value}
+              </CardTitle>
+            </CardHeader>
+            <CardFooter className="bg-muted/40 flex-col items-start gap-0.5 py-2.5 text-sm">
+              <div className="flex items-center gap-1.5 font-medium">
+                {item.delta === null || item.delta === 0 ? (
+                  <MinusIcon className="size-3.5" />
+                ) : item.delta > 0 ? (
+                  <TrendingUpIcon className="size-3.5" />
+                ) : (
+                  <TrendingDownIcon className="size-3.5" />
+                )}
+                <span>{item.hint ?? "Sin comparación previa"}</span>
               </div>
-              <div className="text-subtle-foreground mt-0.5 text-[11px]">
-                {item.hint}
-              </div>
-            </div>
-          ))}
-        </div>
+              <span className="text-muted-foreground text-xs">
+                {item.description}
+              </span>
+            </CardFooter>
+          </Card>
+        ))}
+      </section>
 
-        <div className="bg-muted/40 grid grid-cols-2 gap-x-6 gap-y-2 border-t px-4 py-2.5 lg:grid-cols-4">
+      <Card className="gap-0 py-0">
+        <div className="bg-border/60 grid grid-cols-2 gap-px lg:grid-cols-4">
           {secondary.map((item) => (
             <div
               key={item.label}
-              className="flex items-center justify-between gap-3"
+              className="bg-card flex items-center justify-between gap-3 px-4 py-3"
             >
-              <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-[11px]">
-                <item.icon className="text-subtle-foreground size-3 shrink-0" />
-                <span className="truncate" title={item.hint}>
-                  {item.label}
-                </span>
+              <span
+                className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs"
+                title={item.hint}
+              >
+                <item.icon className="text-muted-foreground size-3.5 shrink-0" />
+                <span className="truncate">{item.label}</span>
               </span>
-              <span className="text-[12px] font-medium tabular-nums">
+              <span className="text-sm font-medium tabular-nums">
                 {item.value}
               </span>
             </div>
           ))}
         </div>
-      </section>
+      </Card>
 
       {totals.unconvertedCount > 0 ? (
         <p className="text-muted-foreground text-xs">

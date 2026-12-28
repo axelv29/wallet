@@ -101,6 +101,8 @@ export const DEFAULT_VIEW_PREFS: Record<string, boolean> = {
   showAccountBalances: true,
   showClosingRows: true,
   showFutureTxs: true,
+  showImportBtn: true,
+  showFilterBtn: true,
   showColDate: true,
   showColAccount: true,
   showColPayee: true,

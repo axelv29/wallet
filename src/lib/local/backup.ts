@@ -1,3 +1,4 @@
+import { shiftIsoDays } from "@/lib/domain/calendar";
 import {
   currencySchema,
   isoDateSchema,
@@ -152,6 +153,153 @@ function normalizeSettings(
   };
 }
 
+interface CardScheduleEntry {
+  period: string;
+  closing: string | null;
+  due: string | null;
+  closingDay: number | null;
+  dueDay: number | null;
+}
+
+function asCardDay(value: unknown): number | null {
+  const day =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : NaN;
+  return Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
+}
+
+function isoDay(iso: string | null): number | null {
+  return iso ? Number(iso.slice(8, 10)) : null;
+}
+
+function parseCardSchedule(raw: unknown): CardScheduleEntry[] {
+  const record = asRecord(raw);
+  if (!record) return [];
+  const entries: CardScheduleEntry[] = [];
+  for (const [period, value] of Object.entries(record)) {
+    if (!monthSchema.safeParse(period).success) continue;
+    const entry = asRecord(value);
+    if (!entry) continue;
+    const closing = asIsoDate(entry.closing);
+    const due = asIsoDate(entry.due);
+    const closingDay = isoDay(closing) ?? asCardDay(entry.closing);
+    const dueDay = isoDay(due) ?? asCardDay(entry.due);
+    if (closingDay === null && dueDay === null) continue;
+    entries.push({ period, closing, due, closingDay, dueDay });
+  }
+  return entries.sort((a, b) => b.period.localeCompare(a.period));
+}
+
+/** Equivale a computeDefaultDates de v1 para detectar fechas manuales. */
+function v1DefaultDays(
+  ds: Record<string, unknown>,
+  period: string
+): { closingDay: number; dueDay: number } | null {
+  const closingDay = asCardDay(ds.closing_day ?? ds.closingDay);
+  const rawOffset = ds.due_offset ?? ds.dueOffset;
+  if (
+    closingDay === null ||
+    typeof rawOffset !== "number" ||
+    !Number.isInteger(rawOffset) ||
+    rawOffset < 0
+  ) {
+    return null;
+  }
+  const [year, month] = period.split("-").map(Number);
+  const total = year * 12 + (month - 1) + (ds.next_month ? 1 : 0);
+  const y = Math.floor(total / 12);
+  const m = (((total % 12) + 12) % 12) + 1;
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const closingIso = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(
+    Math.min(closingDay, lastDay)
+  ).padStart(2, "0")}`;
+  const dueIso = shiftIsoDays(closingIso, rawOffset);
+  return {
+    closingDay: Number(closingIso.slice(8, 10)),
+    dueDay: Number(dueIso.slice(8, 10)),
+  };
+}
+
+function deriveCardDays(acc: Record<string, unknown>): {
+  closingDay: number | null;
+  dueDay: number | null;
+  warning: string | null;
+} {
+  const entries = parseCardSchedule(acc.card_schedule ?? acc.cardSchedule);
+  const ds = asRecord(acc.default_schedule ?? acc.defaultSchedule);
+  const legacyClosing = asCardDay(acc.card_closing_day ?? acc.cardClosingDay);
+  const legacyDue = asCardDay(acc.card_due_day ?? acc.cardDueDay);
+  const dsActive = Boolean(ds?.active);
+  const dsClosing = asCardDay(ds?.closing_day ?? ds?.closingDay);
+  const rawOffset = ds?.due_offset ?? ds?.dueOffset;
+  const dsOffset =
+    typeof rawOffset === "number" &&
+    Number.isInteger(rawOffset) &&
+    rawOffset >= 0 &&
+    rawOffset <= 60
+      ? rawOffset
+      : null;
+  const ref = entries[0] ?? null;
+
+  let closingDay: number | null = null;
+  let dueDay: number | null = null;
+
+  if (dsActive && dsClosing !== null) {
+    closingDay = dsClosing;
+    if (dsOffset !== null) {
+      let baseClosing = ref?.closing ?? null;
+      if (!baseClosing) {
+        const month = ref?.period ?? new Date().toISOString().slice(0, 7);
+        const [year, monthNumber] = month.split("-").map(Number);
+        const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+        baseClosing = `${month}-${String(Math.min(dsClosing, lastDay)).padStart(
+          2,
+          "0"
+        )}`;
+      }
+      dueDay = isoDay(shiftIsoDays(baseClosing, dsOffset));
+    }
+    if (dueDay === null) dueDay = ref?.dueDay ?? legacyDue;
+  } else if (ref) {
+    closingDay = ref.closingDay;
+    dueDay = ref.dueDay;
+  } else {
+    closingDay = legacyClosing;
+    dueDay = legacyDue;
+  }
+  if (closingDay === null) closingDay = legacyClosing;
+  if (dueDay === null) dueDay = legacyDue;
+
+  let warning: string | null = null;
+  if (closingDay !== null && dueDay !== null && entries.length > 0) {
+    let hasManualDates = false;
+    if (!dsActive) {
+      hasManualDates = true;
+    } else if (ds) {
+      for (const entry of entries) {
+        if (entry.closingDay === null || entry.dueDay === null) continue;
+        const expected = v1DefaultDays(ds, entry.period);
+        if (
+          expected &&
+          (entry.closingDay !== expected.closingDay ||
+            entry.dueDay !== expected.dueDay)
+        ) {
+          hasManualDates = true;
+          break;
+        }
+      }
+    }
+    if (hasManualDates) {
+      warning = `Se importó la tarjeta "${asString(acc.name)}" con cierre día ${closingDay} y vencimiento día ${dueDay} hábiles; los ajustes manuales de fechas por período de v1 no se conservan.`;
+    }
+  }
+
+  return { closingDay, dueDay, warning };
+}
+
 export function importV1Backup(
   raw: V1BackupShape | unknown,
   mode: ImportMode = "replace",
@@ -226,18 +374,10 @@ export function importV1Backup(
     );
     const balanceMinor =
       asMinor(acc.balance_minor ?? acc.balance ?? 0, currency) ?? 0;
-    const closingDay =
-      typeof acc.card_closing_day === "number" &&
-      acc.card_closing_day >= 1 &&
-      acc.card_closing_day <= 31
-        ? Math.round(acc.card_closing_day)
-        : null;
-    const dueDay =
-      typeof acc.card_due_day === "number" &&
-      acc.card_due_day >= 1 &&
-      acc.card_due_day <= 31
-        ? Math.round(acc.card_due_day)
-        : null;
+    const cardDays = type === "credit_card" ? deriveCardDays(acc) : null;
+    const closingDay = cardDays?.closingDay ?? null;
+    const dueDay = cardDays?.dueDay ?? null;
+    if (cardDays?.warning) warnings.push(cardDays.warning);
 
     let target: LocalAccount | undefined;
     if (mode === "merge") {

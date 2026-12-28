@@ -4,14 +4,15 @@ import { useState } from "react";
 import { CalendarDays, CalendarRange, ChevronDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Dialog } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogCard,
+  DialogCardBody,
+  DialogCardError,
+  DialogCardFooter,
+  DialogCardHeader,
+} from "@/components/ui/dialog-card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,8 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField, FormSection } from "@/components/ui/form-layout";
 import { useShell } from "@/components/layout/shell-provider";
 import { monthRange } from "@/lib/domain/dates";
 import { getPeriodRange } from "@/lib/local/dashboard";
@@ -90,7 +90,7 @@ export function SidebarPeriodSelect() {
           <Button
             variant="ghost"
             size="sm"
-            className="text-muted-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-foreground mt-1 -ml-2 h-7 max-w-[calc(100%+0.5rem)] justify-start gap-1.5 px-2 text-xs font-normal"
+            className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground -mx-4 mt-1 h-7 w-[calc(100%+2rem)] justify-between gap-2 rounded-none px-4 text-xs font-normal"
           >
             <span className="flex min-w-0 items-center gap-1.5">
               <CalendarDays className="size-3.5 shrink-0" />
@@ -119,45 +119,39 @@ export function SidebarPeriodSelect() {
       </DropdownMenu>
 
       <Dialog open={customOpen} onOpenChange={setCustomOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Fecha personalizada</DialogTitle>
-            <DialogDescription>
-              Elegí un rango de fechas para el dashboard y los movimientos.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="shell-period-from">Desde</Label>
-              <Input
-                id="shell-period-from"
-                type="date"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="shell-period-to">Hasta</Label>
-              <Input
-                id="shell-period-to"
-                type="date"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-              />
-            </div>
-          </div>
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <DialogFooter>
+        <DialogCard className="sm:max-w-md">
+          <DialogCardHeader
+            title="Fecha personalizada"
+            description="Elegí un rango de fechas para el dashboard y los movimientos."
+          />
+          {error ? <DialogCardError>{error}</DialogCardError> : null}
+          <DialogCardBody>
+            <FormSection title="Rango de fechas">
+              <div className="grid grid-cols-2 gap-3">
+                <FormField label="Desde" htmlFor="shell-period-from">
+                  <DatePicker
+                    id="shell-period-from"
+                    value={customFrom}
+                    onChange={setCustomFrom}
+                  />
+                </FormField>
+                <FormField label="Hasta" htmlFor="shell-period-to">
+                  <DatePicker
+                    id="shell-period-to"
+                    value={customTo}
+                    onChange={setCustomTo}
+                  />
+                </FormField>
+              </div>
+            </FormSection>
+          </DialogCardBody>
+          <DialogCardFooter>
             <Button variant="outline" onClick={() => setCustomOpen(false)}>
               Cancelar
             </Button>
             <Button onClick={applyCustomRange}>Aplicar</Button>
-          </DialogFooter>
-        </DialogContent>
+          </DialogCardFooter>
+        </DialogCard>
       </Dialog>
     </>
   );

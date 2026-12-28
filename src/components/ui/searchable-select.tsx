@@ -71,7 +71,10 @@ export function SearchableSelect({
           role="combobox"
           aria-expanded={open}
           disabled={disabled}
-          className={cn("w-full justify-between font-normal", className)}
+          className={cn(
+            "focus-visible:border-muted-foreground/50 focus-visible:ring-muted-foreground/15 w-full justify-between font-normal focus-visible:ring-2",
+            className
+          )}
         >
           <span className={cn("truncate", !current && "text-muted-foreground")}>
             {current?.label || value || placeholder}

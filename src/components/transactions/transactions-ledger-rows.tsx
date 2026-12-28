@@ -2,8 +2,9 @@
 
 import { ChevronDown, ChevronRight } from "lucide-react";
 
+import { InlineAccountCell } from "./inline-account-cell";
 import { InlineEditCell } from "./inline-edit-cell";
-import { TxBadges } from "./transaction-badges";
+import { InlineTagsCell } from "./inline-tags-cell";
 import {
   TransactionRowMenu,
   type TransactionRowHandlers,
@@ -11,11 +12,17 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { formatMinorForInlineInput } from "@/lib/local/transaction-inline";
-import type { LocalAccount, LocalTransaction } from "@/lib/local/types";
+import type {
+  LocalAccount,
+  LocalTag,
+  LocalTransaction,
+} from "@/lib/local/types";
 
 export interface LedgerRowSharedProps {
   columns: Record<string, boolean>;
   tagColors: Map<string, string>;
+  accounts: LocalAccount[];
+  tags: LocalTag[];
   formatTxAmount: (tx: LocalTransaction) => string;
   handlers: TransactionRowHandlers;
   payeeSuggestions: string[];
@@ -27,10 +34,12 @@ export function LedgerTransactionRow({
   childrenCount,
   expanded,
   selected,
-  account,
   period,
+  showClosingPeriod,
   columns,
   tagColors,
+  accounts,
+  tags,
   formatTxAmount,
   handlers,
   onToggleSelected,
@@ -44,6 +53,7 @@ export function LedgerTransactionRow({
   selected: boolean;
   account?: LocalAccount;
   period: string | null;
+  showClosingPeriod?: boolean;
   onToggleSelected: () => void;
   onToggleSplit: () => void;
 }) {
@@ -58,33 +68,39 @@ export function LedgerTransactionRow({
       </TableCell>
       {columns.showColDate !== false ? (
         <TableCell className="whitespace-nowrap tabular-nums">
-          {childrenCount > 0 ? (
-            <button
-              type="button"
-              onClick={onToggleSplit}
-              className="mr-1 inline-flex align-middle"
-              aria-label="Ver desglose"
-            >
-              {expanded ? (
-                <ChevronDown className="size-3.5" />
-              ) : (
-                <ChevronRight className="size-3.5" />
-              )}
-            </button>
-          ) : null}
-          <InlineEditCell
-            value={tx.date}
-            display={tx.date}
-            type="date"
-            ariaLabel="Fecha"
-            inputClassName="w-32"
-            onSave={(value) => handlers.onInlineUpdate(tx, "date", value)}
-          />
+          <div className="flex flex-col items-start gap-0.5">
+            <InlineEditCell
+              value={tx.date}
+              display={tx.date}
+              type="date"
+              ariaLabel="Fecha"
+              inputClassName="w-32"
+              onSave={(value) => handlers.onInlineUpdate(tx, "date", value)}
+            />
+            {childrenCount > 0 ? (
+              <button
+                type="button"
+                onClick={onToggleSplit}
+                className="inline-flex"
+                aria-label="Ver desglose"
+              >
+                {expanded ? (
+                  <ChevronDown className="size-3.5" />
+                ) : (
+                  <ChevronRight className="size-3.5" />
+                )}
+              </button>
+            ) : null}
+          </div>
         </TableCell>
       ) : null}
       {columns.showColAccount !== false ? (
         <TableCell className="whitespace-nowrap">
-          {account?.name ?? "Cuenta eliminada"}
+          <InlineAccountCell
+            accountId={tx.accountId}
+            accounts={accounts}
+            onSave={(value) => handlers.onInlineUpdate(tx, "accountId", value)}
+          />
         </TableCell>
       ) : null}
       <TableCell className="font-medium">
@@ -113,7 +129,7 @@ export function LedgerTransactionRow({
         <TableCell className="text-xs whitespace-nowrap tabular-nums">
           {tx.installmentCount
             ? `${tx.installmentIndex ?? 1}/${tx.installmentCount}`
-            : period
+            : showClosingPeriod && period
               ? `Cierre ${period}`
               : ""}
         </TableCell>
@@ -131,7 +147,12 @@ export function LedgerTransactionRow({
       ) : null}
       {columns.showColTags !== false ? (
         <TableCell>
-          <TxBadges tx={tx} tagColors={tagColors} />
+          <InlineTagsCell
+            tx={tx}
+            tags={tags}
+            tagColors={tagColors}
+            onSave={(value) => handlers.onInlineUpdate(tx, "tags", value)}
+          />
         </TableCell>
       ) : null}
       {columns.showColAmount !== false ? (
@@ -165,6 +186,7 @@ export function LedgerChildRow({
   tx,
   columns,
   tagColors,
+  tags,
   formatTxAmount,
   handlers,
   payeeSuggestions,
@@ -221,7 +243,12 @@ export function LedgerChildRow({
       ) : null}
       {columns.showColTags !== false ? (
         <TableCell>
-          <TxBadges tx={tx} tagColors={tagColors} />
+          <InlineTagsCell
+            tx={tx}
+            tags={tags}
+            tagColors={tagColors}
+            onSave={(value) => handlers.onInlineUpdate(tx, "tags", value)}
+          />
         </TableCell>
       ) : null}
       {columns.showColAmount !== false ? (
