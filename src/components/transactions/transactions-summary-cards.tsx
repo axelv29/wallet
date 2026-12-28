@@ -33,20 +33,20 @@ export function TransactionsSummaryCards({
   ] as const;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {items.map((item) => (
         <div
           key={item.label}
-          className="bg-card shadow-card flex flex-col gap-1 rounded-xl border px-4 py-3.5"
+          className="bg-card shadow-card flex min-w-0 flex-col gap-1 rounded-xl border px-3 py-3 sm:px-4 sm:py-3.5"
         >
-          <span className="text-muted-foreground text-sm font-medium">
+          <span className="text-muted-foreground text-xs leading-snug font-medium sm:text-sm">
             {item.label}
           </span>
           <span
             className={
               item.tone === "positive"
-                ? "text-success text-2xl font-semibold tracking-tight tabular-nums"
-                : "text-2xl font-semibold tracking-tight tabular-nums"
+                ? "text-success text-lg font-semibold tracking-tight whitespace-nowrap tabular-nums sm:text-2xl"
+                : "text-lg font-semibold tracking-tight whitespace-nowrap tabular-nums sm:text-2xl"
             }
           >
             {item.value}
